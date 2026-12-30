@@ -1,0 +1,32 @@
+.akte { inset: 0; z-index: 80; overflow: hidden; }
+#ui > .akte > * { pointer-events: auto; }
+.ordner { position: absolute; left: 50%; top: 30px; bottom: -10px; width: min(1130px, 97vw); margin-left: calc(min(1130px, 97vw) / -2); }
+.ordner-deckel { position: absolute; inset: 0 118px 0 0; } .ordner-deckel .b-papier { background: var(--korn) color-mix(in srgb, var(--petrol) 34%, var(--papier)); }
+.ordner-deckel .b-papier::after { content: ''; position: absolute; inset: 0; background: var(--dunkel); -webkit-mask: var(--raster-hell); mask: var(--raster-hell); }
+.akte-platz { position: absolute; inset: 20px 140px 0 26px; perspective: 2200px; }
+.akte-blatt { position: absolute; inset: 0; transform-origin: 0 50%; } .akte-blatt .b-inhalt { height: 100%; } .akte-blatt .b-schatten { transform: translate(5px, 4px); }
+.akte-rolle { height: 100%; overflow-y: auto; padding: 38px 64px 80px 104px; pointer-events: auto; outline: none; scrollbar-width: thin; scrollbar-color: var(--dunkel) transparent; user-select: text; -webkit-user-select: text; }
+.akte-mechanik { position: absolute; left: 9px; top: 50%; width: 60px; height: 400px; margin-top: -200px; pointer-events: none !important; } .akte-mechanik circle { fill: var(--dunkel); } .akte-mechanik path { fill: none; stroke-linecap: round; } .b-grund { stroke: var(--dunkel); stroke-width: 9; } .buegel { stroke: var(--papier); stroke-width: 4.5; }
+
+.akte-reiter { position: absolute; right: 0; top: 30px; width: 144px; display: flex; flex-direction: column; gap: 5px; }
+#ui .reiter { position: relative; width: 126px; padding: 7px 8px 8px 20px; background: color-mix(in srgb, var(--petrol) 24%, var(--papier)); font-weight: 520; font-size: 17px; line-height: 1.32; white-space: nowrap; clip-path: polygon(0 0, 93% 0, 100% 22%, 99% 82%, 93% 100%, 0 99%); }
+#ui .reiter.thema { background: color-mix(in srgb, var(--petrol) 46%, var(--papier)); } #ui .reiter.anhang { background: var(--dunkel); color: var(--papier); }
+.reiter.kapitel + .reiter.thema, .reiter.thema + .reiter.anhang { margin-top: 12px; }
+#ui .reiter:hover { width: 134px; } #ui .reiter[aria-selected='true'] { width: 144px; background: var(--papier); color: var(--dunkel); font-weight: 650; }
+#ui .akte-zu { position: absolute; left: 0; top: 0; padding: 9px 20px 10px 18px; background: var(--dunkel); color: var(--papier); font-weight: 520; font-size: 18px; clip-path: polygon(0 0, 100% 0, 98% 100%, 0 96%); } #ui .akte-zu:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.akte-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+.akte h2 { font: 400 calc(58px * min(var(--tg), 1.2))/.98 var(--titel); color: var(--petrol); margin-left: -3px; } .akte-kopf span { font: 400 30px/1 var(--titel); }
+.akte h3 { font: 600 1.16em/1.2 var(--text); margin-bottom: 10px; }
+.vorwort { font-size: 1.12em; max-width: 34em; margin-bottom: 28px; }
+.fund { margin-bottom: 32px; } .akte ul { list-style: none; padding: 0; } .eintrag { max-width: 37em; margin-bottom: 13px; line-height: 1.42; }
+/* Erfundenes steht in Bleistift, die Lücke hat einen offenen Rahmen */
+.erfunden .eintrag > p { font: 400 .87em/1.95 var(--hand); }
+.offen { border: 2.5px dashed var(--dunkel); padding: 20px 24px 10px; margin-left: -26px; margin-right: -10px; }
+.stimme { margin-bottom: 26px; } .stimme-satz { font: 400 1.3em/1.2 var(--titel); margin-bottom: 8px; max-width: 26em; } .schluss { margin-top: 10px; max-width: 34em; font-size: 1.08em; } .ueber { margin-bottom: 26px; max-width: 36em; } .ueber p { margin-bottom: 8px; }
+.streit { margin-bottom: 34px; max-width: 38em; } .angabe { padding: 9px 0; border-top: 1.5px solid var(--dunkel); display: grid; grid-template-columns: minmax(8em, 1.1fr) 2fr auto; gap: 16px; align-items: baseline; } .angabe b { font: 400 1.2em/1.1 var(--titel); } .angabe .karteikarte { grid-column: 1 / -1; } .streit > p { margin-top: 10px; }
+.marken { white-space: normal; } #ui .marke { font: 700 13px/1 var(--amt); padding: 3px 6px 2px; margin: 0 5px 0 1px; border: 1.5px solid var(--dunkel); vertical-align: .12em; white-space: nowrap; } #ui .marke:hover, #ui .marke[aria-expanded='true'] { background: var(--dunkel); color: var(--papier); }
+.karteikarte { margin: 12px 0 20px; max-width: 620px; transform-origin: 50% 0; } .karteikarte .b-papier { background: var(--korn) color-mix(in srgb, var(--papier) 60%, #fff); } .karteikarte .b-inhalt { padding: 13px 22px 14px; font: 400 .86em/1.4 var(--text); }
+.karteikarte .b-schatten { transform: translate(5px, 6px); }
+.kk-kopf { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 2px solid var(--dunkel); font-family: var(--amt); } .kk-titel { font-weight: 600; margin-bottom: 4px; } .kk-grenze { margin-top: 5px; } .kk-grenze b { font-weight: 600; }
+.kk-fuss { margin-top: 9px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; } .verweis { text-decoration: underline 1.5px; text-underline-offset: 3px; font-weight: 560; } .verweis:hover { background: var(--dunkel); color: var(--papier) !important; } .kartei .karteikarte { max-width: none; }

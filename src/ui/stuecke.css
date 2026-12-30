@@ -1,0 +1,60 @@
+/* Dokumente und Kassenbon */
+.dokument { inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden; pointer-events: auto !important; }
+.rasterschleier { position: absolute; inset: 0; background: var(--dunkel); -webkit-mask: var(--raster-grob); mask: var(--raster-grob); }
+.dok-halt { position: relative; grid-area: 1/1; will-change: transform; user-select: text; }
+.dok-halt h2 { text-wrap: balance; }
+.dok-quelle { position: relative; z-index: 3; width: fit-content; max-width: min(620px, 100%); margin: 14px 0 0 12px; padding: 5px 14px 6px 12px; background: var(--dunkel); color: var(--papier); font: 450 calc(14px * var(--tg))/1.35 var(--text); }
+.dok-weiter { position: absolute; right: 6px; bottom: 4px; width: 20px; height: 16px; background: var(--papier); }
+
+/* Urteil: Aktendeckel, Schreibmaschine, Stempel */
+.urteil .dok-halt { width: min(calc(760px * var(--tg)), 94vw); padding: 34px 40px 0 22px; }
+.deckel { position: absolute !important; inset: 0 0 52px; transform: rotate(2.1deg); }
+.deckel .b-papier { background: var(--korn) color-mix(in srgb, var(--rot) 58%, var(--papier)); }
+.deckel .b-papier::after { content: ''; position: absolute; inset: 0; background: var(--rot); -webkit-mask: var(--raster); mask: var(--raster); }
+.deckel-reiter { position: absolute; left: 44px; top: -27px; padding: 5px 20px 6px; background: color-mix(in srgb, var(--rot) 58%, var(--papier)); font: 700 calc(15px * var(--tg)) var(--amt); clip-path: polygon(7% 0, 94% 2%, 100% 100%, 0 100%); }
+.schreibblatt .b-inhalt { padding: 50px 62px 112px 62px; font: 400 calc(20px * var(--tg))/1.5 var(--amt); }
+.schreibblatt h2 { font: 700 calc(27px * var(--tg))/1.2 var(--amt); }
+.schreibblatt p + p { margin-top: .8em; } .schreibblatt .dok-datum { margin: .3em 0 1.6em; }
+.stempel { position: absolute; right: 26px; bottom: 18px; padding: 7px 16px 5px; border: 4px solid var(--rot); outline: 1.5px solid var(--rot); outline-offset: 3px; color: var(--rot); display: grid; justify-items: center; font: 400 calc(27px * var(--tg))/1.05 var(--titel); transform: rotate(-7deg); mix-blend-mode: multiply; visibility: hidden; -webkit-mask: var(--abrieb) 40px 70px / 190px; mask: var(--abrieb) 40px 70px / 190px; }
+.stempel span + span { font: 700 calc(17px * var(--tg))/1.3 var(--amt); } .stempel.da { visibility: visible; }
+
+/* Verordnung: Gesetzblatt-Satz, ohne Wappen */
+.verordnung .dok-halt { width: calc(640px * var(--tg)); }
+.gesetzblatt .b-inhalt { padding: 40px 58px 54px; font: 400 calc(19px * var(--tg))/1.36 var(--gesetz); }
+.gb-leiste { display: flex; justify-content: space-between; padding-bottom: 7px; border-bottom: 3px solid var(--dunkel); box-shadow: 0 5px 0 -3px var(--papier), 0 6px 0 -3px var(--dunkel); font-size: .84em; }
+.gesetzblatt h2 { margin: 1.3em auto .9em; max-width: 22em; text-align: center; font: 700 calc(26px * var(--tg))/1.18 var(--gesetz); }
+.gb-satz { text-align: justify; hyphens: auto; } .gb-satz p + p { margin-top: .55em; text-indent: 1.4em; }
+
+/* Zeitung: gerissener Ausschnitt */
+.zeitung .dok-halt { width: calc(680px * var(--tg)); }
+.ausschnitt .b-papier { background: var(--korn) color-mix(in srgb, var(--papier) 90%, var(--dunkel)); }
+.ausschnitt .b-inhalt { display: grid; grid-template-columns: 1fr 86px; gap: 20px; padding: 34px 0 40px 38px; overflow: hidden; }
+.zt-haupt { min-width: 0; } .zt-datum { font: 400 calc(15px * var(--tg)) var(--gesetz); border-bottom: 1px solid var(--dunkel); padding-bottom: 5px; margin-bottom: 14px; }
+.ausschnitt h2 { font: 700 calc(43px * var(--tg))/1.0 var(--gesetz); letter-spacing: -.022em; margin-bottom: .45em; }
+.zt-satz { columns: 2; column-gap: 24px; column-rule: 1px solid var(--dunkel); font: 400 calc(19px * var(--tg))/1.3 var(--gesetz); hyphens: auto; } .zt-satz.einspaltig { columns: 1; max-width: 24em; font-size: calc(22px * var(--tg)); }
+.nachbar { width: 190px; height: 0; min-height: 100%; overflow: hidden; border-left: 1px solid var(--dunkel); padding-left: 18px; } .nachbar p { display: flex; gap: 5px; height: 6px; margin-bottom: 9px; } .nachbar .absatz { padding-left: 14px; } .nachbar i { flex: none; height: 6px; background: var(--dunkel); -webkit-mask: var(--raster); mask: var(--raster); }
+
+/* Radio: Skala und Mitschrift */
+.radio .dok-halt { width: min(calc(880px * var(--tg)), 94vw); }
+.skala { z-index: 2; } .skala .b-kontur { background: var(--papier); inset: 0 -1.3px -1.3px 0; } .skala .b-papier { background: var(--korn) var(--dunkel); }
+.skala .b-inhalt { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 18px 26px; color: var(--papier); }
+.skala-band { font-weight: 560; } .skala-leiter { position: relative; height: 82px; border-bottom: 2px solid var(--papier); }
+.skala-leiter i { position: absolute; bottom: 0; width: 2px; height: 13px; background: var(--papier); } .skala-leiter .mittel { height: 21px; } .skala-leiter .lang { height: 31px; }
+.skala-leiter b { position: absolute; bottom: 36px; left: 0; transform: translateX(-50%); font: 500 19px var(--text); }
+.skala-leiter .skala-zeiger { width: 7px; height: 92px; bottom: -8px; margin-left: -3px; left: 8%; background: var(--papier); outline: 3px solid var(--dunkel); }
+.radio-zettel { margin: -8px 54px 0 46px; } .radio-zettel .b-inhalt { padding: 34px 40px 42px; }
+.radio-zettel h2 { font: 400 calc(29px * var(--tg))/1.1 var(--titel); margin-bottom: .5em; } .radio-zettel .dok-datum { margin-bottom: .6em; font-size: .85em; }
+.radio-satz { font-size: 1.1em; max-width: 34em; } .radio .dok-quelle { margin-left: 46px; }
+
+/* Brief */
+.brief .dok-halt { width: calc(560px * var(--tg)); }
+.briefbogen p:last-child:not(:first-child) { padding-left: 1.5em; }
+.briefbogen .b-inhalt { min-height: 330px; padding: 44px 54px 60px 52px; font: 400 calc(18px * var(--tg))/2.05 var(--hand); }
+.briefbogen .dok-datum { text-align: right; } .brief-anrede { margin-bottom: .5em; }
+
+/* Kassenbon */
+.bon { z-index: 22; right: 5vw; bottom: 0; width: 282px; }
+.bon-streifen .b-inhalt { padding: 24px 20px 20px; font: 400 calc(16.5px * var(--tg))/1.42 var(--amt); }
+.bon-kopf { font-weight: 700; text-align: center; padding-bottom: 9px; } .bon-posten { display: flex; align-items: baseline; gap: 6px; }
+.bon-posten i { flex: 1; border-bottom: 2px dotted var(--dunkel); min-width: 14px; transform: translateY(-3px); } .bon-posten span:first-child { min-width: 0; } .bon-posten span:last-child { white-space: nowrap; }
+.bon-fuss { margin-top: 9px; padding-top: 8px; border-top: 2px dashed var(--dunkel); }

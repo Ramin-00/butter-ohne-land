@@ -1,0 +1,19 @@
+.titelbild { inset: 0; z-index: 40; overflow: hidden; }
+.schriftzug { position: absolute; left: 3.2vw; top: 4vh; width: min(66vw, 118vh); line-height: 0; font-weight: 400; }
+.schriftzug svg { width: 100%; height: auto; overflow: visible; font-family: var(--titel); }
+.schriftzug path { fill: none; }
+.s-schatten { fill: url(#tr); stroke: url(#tr); stroke-width: 34; stroke-linejoin: round; } .pkt { fill: var(--dunkel); }
+.s-kante { fill: var(--dunkel); stroke: var(--dunkel); stroke-width: 38; stroke-linejoin: round; } .s-papier { fill: var(--papier); stroke: var(--papier); stroke-width: 34; stroke-linejoin: round; }
+.s-schatten path { stroke-width: 44; } .s-kante path { stroke-width: 48; } .s-papier path { stroke-width: 44; }
+.s-druck { isolation: isolate; } .s-druck > g { mix-blend-mode: multiply; }
+.s-y { fill: var(--butter); } .s-r path { stroke: var(--rot); stroke-width: 11; } .s-p { fill: var(--petrol); } .s-p .kontur { fill: none; stroke: var(--petrol); stroke-width: 5; }
+.titel-zeile { position: absolute; left: 4.4vw; top: calc(4vh + min(66vw, 118vh) * .485); padding: 5px 16px 6px; background: var(--dunkel); color: var(--papier); font-weight: 480; }
+.fahrkarten { position: absolute; left: 4vw; bottom: 5.5vh; display: flex; flex-wrap: wrap; gap: 16px; }
+#ui .fahrkarte { width: calc(212px * var(--tg)); height: calc(112px * var(--tg)); transform: translateY(var(--y)) rotate(var(--w)); transition: transform .18s cubic-bezier(.3, 1.7, .6, 1); }
+#ui .fahrkarte:hover, #ui .fahrkarte:focus-visible { transform: translateY(calc(var(--y) - 13px)) rotate(0deg); }
+.fahrkarte .b-inhalt { height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 18px 14px 20px; }
+.fk-kopf { display: flex; justify-content: space-between; font: 400 .72em/1 var(--amt); } .fk-name { font-size: 1.32em; line-height: 1; font-weight: 560; }
+#ui .fahrkarte.erste { color: var(--papier); } .fahrkarte.erste .b-papier { background: var(--korn) var(--dunkel); } .fahrkarte.erste .b-kontur { background: var(--papier); }
+.gewaehlt .fahrkarte { pointer-events: none; }
+.fahrkarte.gelocht { -webkit-mask: radial-gradient(circle at 78% 46%, transparent 11px, #000 11.6px); mask: radial-gradient(circle at 78% 46%, transparent 11px, #000 11.6px); }
+.ruhig .fahrkarte { transition: none !important; }

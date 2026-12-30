@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+.env
+.env.*
+werkstatt/bilder/
+*.blend1
+werkstatt/ton/out/

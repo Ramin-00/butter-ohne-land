@@ -1,0 +1,25 @@
+.menue { inset: 0; z-index: 70; overflow: hidden; }
+#ui > .menue > .rasterschleier { pointer-events: auto; }
+.menue-bogen { position: absolute; left: 0; top: 0; bottom: 0; width: min(930px, 96vw); pointer-events: auto; }
+.menue-bogen.einstellungen { width: min(800px, 96vw); }
+.menue-bogen .b-inhalt { padding: 34px 76px 30px 56px; zoom: var(--zu, 1); }
+.menue h2 { font: 400 92px/.9 var(--titel); margin: 0 0 30px -6px; color: var(--petrol); }
+.menue h3 { font-size: 1em; font-weight: 560; margin: 30px 0 10px; }
+.menue-spalten { display: grid; grid-template-columns: minmax(210px, 1fr) 2fr; gap: 48px; }
+#ui .menue-knopf { display: block; font-size: 1.32em; font-weight: 540; line-height: 1.1; padding: 9px 0; text-decoration: underline 2px transparent; text-underline-offset: 6px; }
+#ui .menue-knopf:hover { text-decoration-color: currentColor; }
+.menue-klein { margin-top: 14px; font-size: .8em; line-height: 1.35; }
+.menue-zeile { display: grid; grid-template-columns: 7em 1fr; align-items: start; margin-bottom: 12px; }
+.schieber-skala { position: relative; max-width: 300px; padding-top: 21px; } .schieber-skala svg { display: block; width: 100%; } .schieber-skala path { stroke: var(--dunkel); stroke-width: 2; fill: none; } .schieber-skala text { font: 500 14px var(--text); fill: var(--dunkel); text-anchor: middle; }
+#ui .schieber { -webkit-appearance: none; appearance: none; position: absolute; left: 0; top: 0; width: 100%; height: 30px; margin: 0; background: none; cursor: grab; }
+.schieber::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 24px; margin-top: -4px; background: var(--dunkel); clip-path: polygon(0 0, 100% 4%, 97% 58%, 50% 100%, 4% 60%); }
+.schieber::-moz-range-thumb { width: 20px; height: 24px; border: 0; border-radius: 0; background: var(--dunkel); clip-path: polygon(0 0, 100% 4%, 97% 58%, 50% 100%, 4% 60%); }
+.menue-haken { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; padding: 5px 0; cursor: pointer; pointer-events: auto; position: relative; }
+.menue-haken small { display: block; font-size: .78em; line-height: 1.3; }
+#ui .haken { position: absolute; width: 34px; height: 34px; opacity: 0; margin: 0; cursor: pointer; }
+.haken-bild svg { width: 34px; height: 34px; display: block; } .haken-bild path { fill: none; stroke: var(--dunkel); stroke-width: 2.4; stroke-linecap: round; } .haken-bild .hk { stroke-width: 4; visibility: hidden; } .haken:checked + .haken-bild .hk { visibility: visible; }
+.groessen { display: flex; gap: 20px; align-items: baseline; } .groessen label { position: relative; cursor: pointer; pointer-events: auto; padding: 0 3px 3px; line-height: 1; font-weight: 500; } #ui .groessen input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .groessen span { border-bottom: 4px solid transparent; padding-bottom: 3px; } .groessen input:checked + span { border-color: var(--dunkel); }
+.abschnitte { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; }
+#ui .abschnitt-karte { min-height: 92px; display: grid; align-content: start; } .abschnitt-karte .b-inhalt { padding: 9px 12px 10px 11px; font-size: 15px; line-height: 1.12; } .abschnitt-karte b { display: block; font: 400 25px/1.1 var(--titel); margin-bottom: 5px; }
+.abschnitt-karte .b-schatten { transform: translate(4px, 5px); } #ui .abschnitt-karte:not(:disabled):hover { transform: translateY(-5px) rotate(-1deg); }
+#ui .abschnitt-karte:disabled { cursor: default; } .zu .b-schatten { display: none; } .zu .b-inhalt { opacity: .72; }

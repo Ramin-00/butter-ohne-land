@@ -1,0 +1,6 @@
+.kapitel { inset: 0; z-index: 60; pointer-events: auto !important; overflow: hidden; }
+.kapitel-bogen { position: absolute; inset: -2px -2px -30px; background: var(--korn) var(--papier); }
+.platte { position: absolute; inset: 2px 2px 30px; mix-blend-mode: multiply; will-change: transform; }
+.platte svg { position: absolute; left: -60px; top: -60px; width: calc(100% + 120px); height: calc(100% + 120px); overflow: visible; -webkit-mask: var(--abrieb); mask: var(--abrieb); -webkit-mask-size: 256px; mask-size: 256px; }
+.p-butter svg { fill: var(--butter); } .p-rot svg .linie { stroke: var(--rot); } .p-petrol svg { fill: var(--petrol); }
+.kt { font-family: var(--titel); } .kz { font-family: var(--text); font-weight: 500; }
