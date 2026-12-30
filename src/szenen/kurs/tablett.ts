@@ -49,6 +49,8 @@ export class Tablett {
   private bedrucke(l: Loch, f: Fach) { const p = PLATZ[l.ware]; l.karte?.dispose(); l.karte = fachDruck(l.ware, f.menge, f.stueck, p[2], p[3]); l.mat.map = l.karte; l.mat.color.setRGB(1, 1, 1); l.mat.needsUpdate = true; l.zeigt = l.soll; }
   /** Weltposition (Boden) des i-ten Fachs */
   fach(i: number, ziel = new Vector3()): Vector3 { const p = PLATZ[this.faecher[i]?.ware ?? 'butter']; this.gruppe.updateWorldMatrix(true, false); return ziel.set(p[0], OBEN - TIEFE, p[1]).applyMatrix4(this.gruppe.matrixWorld); }
+  /** Weltposition der Aussparung einer Ware, auch wenn sie noch zu ist */
+  ort(ware: WarenId, ziel = new Vector3()): Vector3 { const p = PLATZ[ware]; this.gruppe.updateWorldMatrix(true, false); return ziel.set(p[0], OBEN, p[1]).applyMatrix4(this.gruppe.matrixWorld); }
   /** Breite und Tiefe des i-ten Fachs */
   fachMasse(i: number): [number, number] { const p = PLATZ[this.faecher[i]?.ware ?? 'butter']; return [p[2], p[3]]; }
   /** Index des Fachs unter einem Weltpunkt, sonst -1 */

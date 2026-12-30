@@ -1,7 +1,7 @@
 /* Papier und Tinte. Grundlagen, Sprechen, Wählen, Hinweis, Durchsage. --tg = Textgröße aus den Einstellungen */
 :root { --tg: 1; --dunkel: color-mix(in srgb, var(--petrol) 82%, #06161c); --lippe: color-mix(in srgb, var(--papier) 45%, #fff); --gesetz: 'Times New Roman', 'Liberation Serif', Times, serif; }
 #ui { font-size: calc(20px * var(--tg)); line-height: 1.32; color: var(--dunkel); }
-#ui > .schicht { pointer-events: none; position: absolute; }
+#ui > .schicht { pointer-events: none; position: absolute; outline: none; }
 #ui button, #ui a, #ui input { pointer-events: auto; font: inherit; color: inherit; outline: none; }
 #ui button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
 :where(#ui) :where(h2, h3) { font-weight: inherit; }

@@ -1,8 +1,9 @@
 // Spielt Kapitel am Stück, wie ein Mensch, nur schneller.
 // node werkstatt/pruefen/durchlauf.mjs <ab> <bis> [eile=4] [wahl=1] [basis]
+// MENSCH=1 (mit eile=1): liest jeden Text (45 ms je Zeichen), überlegt je Ware; misst so die Spielzeit
 import { chromium } from 'playwright'; import { mkdirSync, rmSync } from 'node:fs';
 const [, , ab = '1', bis = '7', eile = '4', wahl = '1', basis = 'http://localhost:5199/'] = process.argv;
-const ziel = `werkstatt/bilder/lauf_k${ab}`; rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true });
+const MENSCH = !!process.env.MENSCH; const ziel = `werkstatt/bilder/lauf_k${ab}`; rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true });
 const br = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
 const s = await br.newPage({ viewport: { width: 1366, height: 768 } }); const t0 = Date.now(), zeit = () => ((Date.now() - t0) / 1000).toFixed(0).padStart(4) + 's';
 await s.routeWebSocket(/.*/, () => {}); const log = (...a) => console.log(zeit(), ...a);
@@ -21,22 +22,23 @@ let kursNr = 0; const TASTE = { butter: '1', kaese: '2', fleisch: '3', kaffee: '
 const kurs = async (jahr) => { const weg = jahr === 1999 ? WEGE.acht : jahr === 1985 ? WEGE.weit : jahr === 1976 && kursNr++ === 0 ? WEGE.kurz : WEGE.lang; let ort = START; await w(1200); await s.mouse.move(...await px(ort[0], .012, ort[1])); await w(200); await s.mouse.down(); await w(100);
   for (const p of [...weg, START]) { if (p === 'halt') { await s.waitForTimeout(6500 / +eile + 800); continue; } const k = Math.ceil(Math.hypot(p[0] - ort[0], p[1] - ort[1]) * 38); for (let i = 1; i <= k; i++) { await s.mouse.move(...await px(ort[0] + (p[0] - ort[0]) * i / k, .012, ort[1] + (p[1] - ort[1]) * i / k)); await s.waitForTimeout(14); } ort = p; }
   await w(500); await s.mouse.up(); await bild('kurs'); log('Kurs', jahr, await s.evaluate(() => { const k = window.__buehne.aktiv; return JSON.stringify({ ...k.stift?.messung(), zu: k.stift?.zu, stufe: k.rationJetzt?.stufe }); })); await w(400); await s.keyboard.press('Enter'); };
-let alt = '', altArt = '', gleich = 0, letzterText = '', kursVersuch = 0;
+let gelesen = '', alt = '', altArt = '', gleich = 0, letzterText = '', kursVersuch = 0;
 for (let i = 0; i < 6000; i++) {
-  if (Date.now() - t0 > 560000) { log('ZEIT AUS'); break; }
+  if (Date.now() - t0 > (MENSCH ? 900000 : 560000)) { log('ZEIT AUS'); break; }
   const l = await lage(); if (l.abschnitt >= +bis || (l.art === 'titel' && i > 20)) { log('ZIEL erreicht, Abschnitt', l.abschnitt); await w(1500); await bild('ende'); break; }
   const sig = l.sz + l.txt + l.modus + JSON.stringify(l.v ?? l.dinge); if (sig === alt) gleich++; else gleich = 0; alt = sig;
   if (l.art + l.jahr !== altArt) { altArt = l.art + l.jahr; log('===', l.art, l.jahr); kursVersuch = 0; setTimeout(() => {}, 0); }
   if (l.txt && l.txt !== letzterText) { if (l.txt.length > letzterText.length || !letzterText.startsWith(l.txt.slice(0, 12))) { log('  ', l.txt); await bild(l.art); } letzterText = l.txt; }
   if (gleich === 90) { log('HÄNGT?', l.art, l.modus, l.txt, l.dinge.join(',')); await bild('haengt'); } if (gleich > 260) { log('ABBRUCH: hängt'); break; }
-  if (l.wahl) { await w(500); await s.keyboard.press(wahl); await w(400); continue; }
+  if (l.wahl) { await w(MENSCH ? 3000 : 500); await s.keyboard.press(wahl); await w(400); continue; }
   if (l.v && !l.v.fertig) { const p = l.v; if (p.stille > 0) { await s.waitForTimeout(700); await bild('leer'); await s.keyboard.press('Space'); await s.waitForTimeout(400); }
-    else if (p.vorn && !p.kassiert) { await w(500); for (const x of p.vorn.fehlt) { await s.keyboard.press(TASTE[x]); await w(420); } await bild('gast' + p.vorn.nr); await s.keyboard.press('Enter'); await w(900); }
+    else if (p.vorn && !p.kassiert) { await w(500); for (const x of p.vorn.fehlt) { if (MENSCH) await w(900); await s.keyboard.press(TASTE[x]); await w(420); } await bild('gast' + p.vorn.nr); await s.keyboard.press('Enter'); await w(900); }
     else if (p.offen && p.uebrig && !p.schlange && !p.ruft) { await s.keyboard.press('Space'); await w(500); } else await s.waitForTimeout(150); continue; }
   if (l.art === 'kurs' && l.modus === 'zeichnen') { if (kursVersuch++ > 2) { log('KURS scheitert'); break; } await kurs(l.jahr); await w(1500); continue; }
   if (l.dinge.includes('Butterdraht')) { await w(1200); await s.keyboard.down('ArrowRight'); await s.waitForTimeout(1250 / +eile); await s.keyboard.up('ArrowRight'); await s.keyboard.down('Space'); await s.waitForTimeout(3600 / +eile); await s.keyboard.up('Space'); await w(800); await bild('schnitt'); continue; }
   if (l.dinge.includes('Messer')) { const r = await s.evaluate(() => { const k = window.__buehne.aktiv; return [k.scheiben.length - 1, k.scheiben.at(-1).deckung]; }); if (r[1] > 0.8) { await bild('brot'); await s.keyboard.press('Enter'); await w(2500); continue; } const Y = .79, bu = await px(.265, .8, .12); await s.mouse.move(...bu); await w(200); await s.mouse.down(); await w(900); await s.mouse.up(); const z = .2 + (i % 3) * .04; let a = await px(.09, Y, z); await zieh(bu, a); await s.mouse.down(); for (const [x, zz] of [[-.09, z - .01], [.085, z + .012], [-.08, z + .02]]) { const b = await px(x, Y, zz); await zieh(a, b, 22); a = b; } await s.mouse.up(); continue; }
   if (l.art === 'salon' && l.dinge.length && !l.txt) { await s.keyboard.press('ArrowDown'); await w(200); await s.keyboard.press('Space'); await w(600); continue; }
+  if (MENSCH && l.txt) { let a = l.txt, b = ''; while (a !== b) { b = a; await s.waitForTimeout(350); a = (await lage()).txt; } if (a !== gelesen) { gelesen = a; await s.waitForTimeout(Math.max(300, a.length * 45 - 700)); } }
   await s.keyboard.press('Space'); await s.waitForTimeout(220);
 }
 log('Bilder:', n); await br.close();

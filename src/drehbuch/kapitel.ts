@@ -46,7 +46,7 @@ const kap1: Abschnitt = {
     await kai.schiffBegruessen();
     await kai.sag('thode', 'Na also. Komm hoch, ich zeig dir die Linie.', { geste: 'freuen' });
 
-    // Seezollgrenze, kleine Mengen: Q-ZOLL-02 § 3 Abs. 4 und 5
+    // Seezollgrenze, kleine Mengen: Q-ZOLL-02 § 3 Abs. 5 (40 Zigaretten: Menge aus Abs. 4)
     const k1 = await r.kurs({ jahr: 1976, auftrag: 'kurz', budget: 2, hilfe: [
       'Fass das Schiff und zieh uns aus dem Hafen.',
       'Siehst du die rote Linie? Auf dem Wasser ist da nichts. Nur im Gesetz.',
@@ -171,7 +171,7 @@ const kap3: Abschnitt = {
     await r.tafel('Zur selben Stunde. Du bist Johann Harms.');
     await l.leereStunde();
     await l.kommt('gast_13', 'theke');
-    await l.sag('gast_13', 'Moin. Können Sie wechseln? Für den Fahrkartenautomaten.');
+    await l.sag('gast_13', 'Moin. Können Sie wechseln? Für den Bus.');
     await l.sag('vater', 'Wo soll’s denn hingehen?');
     await l.sag('gast_13', 'Na, Travemünde. Aufs Schiff.');
     await l.geste('vater', 'nicken');

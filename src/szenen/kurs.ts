@@ -15,6 +15,7 @@ import { Plakat } from './kurs/plakat';
 import { hatModell, modell } from '../modelle/modelle';
 import { Karte, SEE_Y } from './kurs/karte';
 import { STD_JE_EINHEIT, STD_JE_EINHEIT_SCHLEICH, Stift } from './kurs/pfad';
+import { Stundenschein } from './kurs/stundenschein';
 import { Tablett } from './kurs/tablett';
 import { Schattenuhr } from './kurs/uhr';
 
@@ -34,7 +35,8 @@ const nurUv = 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix
 /** KURS. Man zeichnet, und das Gesetz schnitzt das Tablett. */
 export default class Kurs extends Szene {
   kamera = new PerspectiveCamera(24, 16 / 9, 0.02, 40);
-  karte!: Karte; stift!: Stift; tablett!: Tablett; uhr: Schattenuhr | null = null;
+  karte!: Karte; stift!: Stift; tablett!: Tablett; uhr: Schattenuhr | null = null; schein: Stundenschein | null = null;
+  private tropfen!: InstancedMesh; private tropf: { a: Vector3; b: Vector3; t: number; gr: number }[] = []; private tablettPause = 0; private offen = new Set<string>(); private sonne!: DirectionalLight;
   private schiff!: Group; private kiel!: Kielwasser; private linie!: Band; private kanal!: Band; private rot!: Band; private alt!: Band; private kerben!: InstancedMesh; private zahlen: Mesh[] = []; private leute!: InstancedMesh; private ringe!: Mesh<PlaneGeometry, ShaderMaterial>;
   private klein!: Object3D; private gross: Object3D | null = null; private kielGross!: Kielwasser; private plakat!: Plakat;
   private schiffHub = new Feder(0, 0, 160, 14); private schiffGr = new Feder(1, 1, 220, 16); private schiffDreh = 0.9; private stelleSchiff: P = [...START];
@@ -44,6 +46,7 @@ export default class Kurs extends Szene {
   private grenzPunkte: P[] = []; private o: KursAuftrag = { budget: 4 }; private rationJetzt: Ration | null = null; private fertig: ((e: KursErgebnis) => void) | null = null;
   private gegriffen = 0; private bewegt = false; private volleStunden = 0; private strichWeg = 0; private meldung = '';
   private ebene = new Plane(new Vector3(0, 1, 0), -0.012); private hand = new Vector3();
+  /** Weg des Stifts, dem das Schiff nachfährt: Wer schnell zieht, schneidet keine Ecken übers Land */ private spur: P[] = []; private klemmt = 0; private warGesperrt = false; private ruhtBei: { x: number; y: number } | null = null;
 
   async bauen() {
     await schriftenLaden();
@@ -55,7 +58,7 @@ export default class Kurs extends Szene {
     const tisch = new Mesh(new PlaneGeometry(9, 6.2).rotateX(-Math.PI / 2), tintenMaterial({ karte: alsTextur(tg), linie: 0.05, schatten: 0 })); tisch.position.set(0.4, -0.03, -0.2); s.add(tisch);
     this.karte = new Karte(this.jahr, seegang); s.add(this.karte.gruppe);
     const li = new DirectionalLight(new Color(1, 0, 0), 2.6); li.position.set(-1.6, 3.2, -1.5); li.target.position.set(0.5, 0, 0); li.castShadow = true; li.shadow.mapSize.set(2048, 2048);
-    Object.assign(li.shadow.camera, { left: -2.3, right: 2.3, top: 1.8, bottom: -1.8, near: 0.5, far: 7 }); li.shadow.bias = -0.0006; li.shadow.normalBias = 0.004; s.add(new AmbientLight(new Color(1, 0, 0), 1.5), li, li.target);
+    Object.assign(li.shadow.camera, { left: -2.3, right: 2.3, top: 1.8, bottom: -1.8, near: 0.5, far: 7 }); li.shadow.bias = -0.0006; li.shadow.normalBias = 0.004; this.sonne = li; s.add(new AmbientLight(new Color(1, 0, 0), 1.5), li, li.target);
 
     // Kurslinie: weiße Deckfarbe mit Petrolrand, lesbar auf Petrol wie auf Butter; das frische Ende ist breiter und noch nass
     this.linie = new Band(1600, 0.034, YL + 0.002, `bool druck(float q,float s,out vec3 c){ float frisch=smoothstep(.16,0.,uLaenge-s); float w=.0068+.0016*vn(vec2(s*60.,1.))+.0010*vn(vec2(s*310.,q*300.))+.0032*frisch; q+=.0012*(vn(vec2(s*38.,7.))-.5); float a=abs(q);
@@ -81,6 +84,8 @@ export default class Kurs extends Szene {
     this.leute = new InstancedMesh(new BoxGeometry(0.0065, 0.017, 0.0065).translate(0, 0.0085, 0), tintenMaterial({ farbe: tinte(1), linie: 0.9 }), 14); this.leute.count = 0; this.leute.frustumCulled = false; s.add(this.leute);
 
     this.tablett = new Tablett([]); this.tablett.gruppe.scale.setScalar(1.22); this.tablett.gruppe.position.set(2.08, -0.02, -0.40); this.tablett.gruppe.rotation.y = -0.045; s.add(this.tablett.gruppe);
+    // Butter läuft vom Übertritt ins Tablett: ein Tropfen je Fach, das aufgeht
+    this.tropfen = new InstancedMesh(new SphereGeometry(1, 12, 8).scale(1, 0.6, 1), tintenMaterial({ farbe: tinte(0, 1), linie: 0.75, leuchtet: true }), 10); this.tropfen.count = 0; this.tropfen.frustumCulled = false; s.add(this.tropfen);
     const folge = ['zigaretten', 'schokolade', 'parfuem', 'tee', 'butter', 'kaese', 'fleisch', 'kaffee', 'schnaps', 'wein'];
     this.tablett.beiKlapp = (auf, ware) => { const n = folge.indexOf(ware); void this.bew.warte(n * 0.012).then(() => this.welt.ton.spiel('einrasten', { tonhoehe: auf ? 0.9 + n * 0.06 : 0.62 + n * 0.03, laut: auf ? 0.55 : 0.35, seite: 0.5 })); };
 
@@ -117,8 +122,8 @@ export default class Kurs extends Szene {
     const e = this.welt.eingabe, fang = new Mesh(new SphereGeometry(1.5, 10, 6), tintenMaterial()); fang.visible = false; this.schiff.add(fang);
     this.ab.push(e.greifbar({
       objekt: fang, name: 'Die Goldbutt: Kurs zeichnen mit den Pfeiltasten', cursor: 'greifen', aktiv: () => this.modus === 'zeichnen', drueber: (an) => { this.schiffGr.ziel = an ? 1.12 : 1; if (an) this.schiffHub.stoss(0.25); },
-      start: (p) => { if (this.modus !== 'zeichnen') return false; this.hand.set(this.stift.spitze[0], p.y, this.stift.spitze[1]); this.zieht = true; this.gegriffen = this.stift.messung().laenge; this.bewegt = false; this.schiffHub.ziel = 0.022; this.schiffGr.ziel = 1.18; this.welt.ton.spiel('greifen', { laut: 0.6 }); return true; },
-      zug: (x) => { x.aufEbene(this.ebene, this.hand); },
+      start: (p) => { if (this.modus !== 'zeichnen') return false; this.hand.set(this.stift.spitze[0], p.y, this.stift.spitze[1]); this.zieht = true; this.spur = []; this.stift.anker = 0; this.ruhtBei = null; this.gegriffen = this.stift.messung().laenge; this.bewegt = false; this.schiffHub.ziel = 0.022; this.schiffGr.ziel = 1.18; this.welt.ton.spiel('greifen', { laut: 0.6 }); return true; },
+      zug: (x) => { x.aufEbene(this.ebene, this.hand); if (!this.wartet && this.nah.wert < 0.04) this.spurDazu(); },
       ende: () => { this.zieht = false; this.schiffHub.ziel = 0; this.schiffGr.ziel = 1; this.welt.ton.spiel('ablegen', { laut: 0.4 }); },
       klick: () => { if (!this.bewegt) this.ablegen(); }, // ein geschlossener Kurs endet dort, wo er begann: kein Klick
     }));
@@ -129,18 +134,44 @@ export default class Kurs extends Szene {
     addEventListener('keydown', runter); addEventListener('keyup', rauf); addEventListener('blur', weg); this.ab.push(() => { removeEventListener('keydown', runter); removeEventListener('keyup', rauf); removeEventListener('blur', weg); });
   }
 
+  private spurDazu() { const h: P = [this.hand.x, this.hand.z], l = this.spur.at(-1); if (!l || Math.hypot(h[0] - l[0], h[1] - l[1]) > 0.012) this.spur.push(h); }
+  /** nächster Punkt auf der Spur: ein kurzes Stück voraus, damit das Schiff flüssig fährt */
+  private spurZiel(): P {
+    const s = this.spur, p = this.stift.spitze; let nah = 0, d = 1e9, w = 0;
+    for (let i = 0, l = 0; i < s.length && l < 0.3; i++) { if (i) l += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); const e = Math.hypot(s[i][0] - p[0], s[i][1] - p[1]); if (e < d) { d = e; nah = i; } }
+    if (nah) s.splice(0, nah); let i = 0; while (i < s.length - 1 && w < 0.17) { w += Math.hypot(s[i + 1][0] - s[i][0], s[i + 1][1] - s[i][1]); i++; } return s[i];
+  }
   spielen(o: KursAuftrag): Promise<KursErgebnis> {
-    this.o = o; const acht = o.auftrag === 'acht', st = this.stift; st.budget = o.budget; st.jeEinheit = acht ? STD_JE_EINHEIT_SCHLEICH : STD_JE_EINHEIT; st.hafenStd = this.jahr === 1996 ? 2 : 0.1; st.neu();
+    this.o = o; const acht = o.auftrag === 'acht', st = this.stift; st.budget = o.budget; st.jeEinheit = acht ? STD_JE_EINHEIT_SCHLEICH : STD_JE_EINHEIT; st.hafenStd = this.jahr === 1996 ? 2 : 0.1; st.sog = this.jahr === 1999 ? 0 : 0.24; st.neu();
     this.sturz = 0; this.sturzP.set(0, 0, 0); this.linie.setze([]); this.kerbenLegen(); this.kiel.leeren(); this.setzeSchiff(START, st.richtung);
     this.uhr?.gruppe.removeFromParent(); this.uhr?.entsorgen(); const uhr = (this.uhr = new Schattenuhr(o.budget, this.jahr === 1999 ? 13 : acht ? 9 : 10)); uhr.gruppe.scale.setScalar(1.2); uhr.gruppe.position.set(2.07, -0.024, 0.45); this.szene.add(uhr.gruppe);
+    // Verlangt das Gesetz Stunden, liegen sie zum Abhaken da
+    this.schein?.gruppe.removeFromParent(); this.schein?.entsorgen(); this.schein = null; this.spur = []; this.tropf = []; this.tablettPause = 0; this.offen.clear();
+    const draussen = { text: 'draußen', std: 2, je: 0.25 }, zeilen = this.jahr === 1985 ? [draussen] : this.jahr === 1999 ? [draussen, { text: 'auf See', std: 8, je: 0.5 }] : [];
+    if (zeilen.length) { const sch = (this.schein = new Stundenschein(zeilen)); sch.gruppe.scale.setScalar(1.2); const t = sch.tiefe * 1.2; sch.gruppe.position.set(2.07, -0.024, -0.052 + t / 2); uhr.gruppe.position.z = -0.03 + t + 0.336; this.szene.add(sch.gruppe); sch.gruppe.visible = !o.linieSpringt; }
     this.ab.push(this.welt.eingabe.greifbar({ objekt: uhr.schein, cursor: 'klick', name: 'Ablegen', aktiv: () => this.modus === 'zeichnen' && uhr.scheinDa, klick: () => this.ablegen() }));
     this.tablett.setzeFaecher([], false); this.welt.ton.musik('karte'); this.welt.ton.umgebung(this.jahr === 1985 ? 'sturm' : 'see');
-    return new Promise((ok) => { this.fertig = ok; void (async () => { if (o.linieSpringt) await this.linieVersetzen(); this.meldung = ''; this.modus = 'zeichnen'; })(); });
+    return new Promise((ok) => { this.fertig = ok; void (async () => { if (o.linieSpringt) { await this.linieVersetzen(); if (this.schein) { const g = this.schein.gruppe, x = g.position.x; g.visible = true; this.welt.ton.spiel('papier'); void this.bew.tween(0.55, (v) => { g.position.x = x + (1 - v) * 1.4; }, K.raus); } } this.meldung = ''; this.modus = 'zeichnen'; })(); });
   }
   private zeigeHilfe() {
-    const h = this.o.hilfe ?? ['Die Goldbutt fassen und hinausziehen', 'Über die rote Linie', 'Zurück nach Travemünde, bevor der Tag um ist', 'Ablegen'], st = this.stift, m = st.messung(); let t: string | null;
-    if (st.zu && !this.darfAblegen()) t = this.rationJetzt!.satz; else if (st.leer) t = 'Der Tag ist um. Über die eigene Linie zurückfahren radiert sie.'; else t = h[Math.min(st.zu ? 3 : m.laenge < 0.05 ? 0 : m.zoll <= 0 ? 1 : 2, h.length - 1)] ?? null;
-    if ((t ?? '-') !== this.meldung) { this.meldung = t ?? '-'; this.welt.ui.hinweis(t); }
+    const h = this.o.hilfe ?? ['Die Goldbutt fassen und hinausziehen', 'Über die rote Linie', 'Zurück nach Travemünde, bevor der Tag um ist'], st = this.stift, m = st.messung(), jenseits = this.wert > LINIE.zoll ? m.hoheit : m.zoll; let t: string | null, ziel: Object3D | null = null;
+    if (st.zu && !this.darfAblegen()) t = `${this.rationJetzt!.satz} [ziehen] Schiff auf der Linie zurück, das radiert sie.`;
+    else if (st.zu && this.o.auftrag === 'lang' && this.jahr <= 1981 && this.rationJetzt?.stufe !== 'gross') t = 'Ohne Dänemark bleibt es bei der kleinen Ration. [ziehen] Auf der Linie zurück, oder so ablegen [Enter]';
+    else if (st.zu) { t = '[klick] Ablegen  [Enter]'; ziel = this.uhr?.scheinRand ?? null; }
+    else if (this.jahr === 1985 && !st.leer && jenseits > 0 && this.rationJetzt?.stufe === 'keine') t = 'Draußen bleiben, bis alle Kästchen voll sind.';
+    else if (this.jahr === 1996 && !st.leer && m.laenge >= 0.05 && st.hafen === null) t = 'Nach Rødby. Heute steigen sie aus.';
+    else if (st.leer) t = 'Der Tag ist um. [ziehen] Auf der eigenen Linie zurück, das radiert sie.'; else t = h[Math.min(m.laenge < 0.05 ? 0 : jenseits <= 0 ? 1 : 2, h.length - 1)] ?? null;
+    if ((t ?? '-') !== this.meldung) { this.meldung = t ?? '-'; this.welt.ui.hinweis(t, ziel ? { ziel: { objekt: ziel, kamera: this.kamera, versatzY: 0 } } : {}); }
+  }
+  /** Fächer, die der Kurs eben freigezeichnet hat: Butter fließt hinüber, dann erst klappen sie auf */
+  private tablettStellen(r: Ration, dt: number) {
+    const jetzt = new Set(r.faecher.filter((f) => f.stueck > 0).map((f) => f.ware)); const neu = [...jetzt].filter((w) => !this.offen.has(w)); this.offen = jetzt;
+    if (neu.length && !this.welt.wenigerBewegung) { const [x, z] = this.stelleSchiff; neu.forEach((w, i) => this.tropf.push({ a: new Vector3(x, 0.03, z), b: this.tablett.ort(w), t: -i * 0.035, gr: 0.022 + (i % 3) * 0.004 })); this.tropf = this.tropf.slice(-10); this.tablettPause = 0.5; }
+    if (!jetzt.size) this.tablettPause = 0; this.tablettPause -= dt; if (this.tablettPause <= 0) this.tablett.setzeFaecher(r.faecher);
+  }
+  private tropfenTick(dt: number) {
+    const mm = new Matrix4(), p = new Vector3(); let n = 0; for (const q of this.tropf) { q.t += dt; const v = klemm(q.t / 0.5); if (q.t < 0) continue; const k = K.sanft(v); p.lerpVectors(q.a, q.b, k); p.y += Math.sin(v * Math.PI) * 0.34; const g = q.gr * Math.min(1, v * 6) * (1 + Math.sin(v * Math.PI) * 0.5); mm.makeScale(g, g, g).setPosition(p); this.tropfen.setMatrixAt(n++, mm); }
+    this.tropf = this.tropf.filter((q) => q.t < 0.5); this.tropfen.count = n; this.tropfen.visible = n > 0; this.tropfen.instanceMatrix.needsUpdate = true;
   }
   fahrtJetzt(): Fahrt { const m = this.stift.messung(); return { jahr: this.jahr, stundenAusserhalbZollgebiet: m.zoll, stundenAusserhalbHoheit: m.hoheit, auslandshafen: this.stift.hafen === null ? 'keiner' : this.jahr === 1996 ? 'landgang' : 'touch', dauer: m.dauer }; }
   private darfAblegen() { return this.o.auftrag === 'frei' || (this.rationJetzt?.stufe ?? 'keine') !== 'keine'; }
@@ -149,12 +180,17 @@ export default class Kurs extends Szene {
     const st = this.stift, v: P = [...st.spitze]; let was: ReturnType<Stift['fuehre']> = 'nichts';
     if (!this.wartet && this.nah.wert < 0.04) { // erst weiterzeichnen, wenn die Kamera wieder über der ganzen Karte steht
       const an = (c: string) => (this.tasten.has(c) ? 1 : 0), tx = an('ArrowRight') - an('ArrowLeft'), tz = an('ArrowDown') - an('ArrowUp'), r = this.tastRichtung;
-      if (this.zieht || tx || tz || an('weg')) this.heim = false;
-      if (this.zieht) was = st.fuehre([this.hand.x, this.hand.z], dt);
+      if (this.zieht || tx || tz || an('weg')) this.heim = false; if (tx || tz || an('weg')) this.spur = [];
+      if (this.warGesperrt) { this.warGesperrt = false; this.spur = []; this.ruhtBei = this.zieht ? this.welt.eingabe.px.clone() : null; }
+      if (this.ruhtBei && Math.hypot(this.welt.eingabe.px.x - this.ruhtBei.x, this.welt.eingabe.px.y - this.ruhtBei.y) > 10) this.ruhtBei = null; if (this.ruhtBei) this.spur = []; // nach dem Hafen erst weiter, wenn sich die Hand rührt
+      if (this.spur.length && !st.leer) {
+        was = st.fuehre(this.spurZiel(), dt); const rest = Math.hypot(this.spur.at(-1)![0] - st.spitze[0], this.spur.at(-1)![1] - st.spitze[1]);
+        this.klemmt = was === 'nichts' ? this.klemmt + dt : 0; if (this.klemmt > 0.2 || st.zu || (!this.zieht && rest < 0.02)) { this.klemmt = 0; this.spur = this.zieht && !st.zu ? this.spur.slice(-1) : []; }
+      } else if (this.zieht && !this.ruhtBei) { was = st.fuehre([this.hand.x, this.hand.z], dt); this.spur = []; }
       else if (an('weg')) { st.zurueck(dt * 0.9); was = 'radiert'; }
       else if (tx || tz) { const n = Math.hypot(tx, tz), k = 1 - Math.exp(-dt * 7); r[0] = misch(r[0], tx / n, k); r[1] = misch(r[1], tz / n, k); was = st.ziehe([st.spitze[0] + r[0] * 0.055, st.spitze[1] + r[1] * 0.055], dt); }
       else { r[0] = r[1] = 0; if (this.heim) { const d = Math.hypot(START[0] - v[0], START[1] - v[1]) || 1, k = Math.min(1, 0.06 / d); was = st.ziehe([misch(v[0], START[0], k), misch(v[1], START[1], k)], dt); if (st.zu || st.leer || was === 'nichts') this.heim = false; } }
-    }
+    } else this.warGesperrt = true;
     if (was !== 'nichts') {
       const weg = Math.hypot(st.spitze[0] - v[0], st.spitze[1] - v[1]), rad = was === 'radiert'; this.strichWeg -= weg;
       if (this.strichWeg <= 0) { this.strichWeg = rad ? 0.11 : 0.085; const tempo = klemm(weg / Math.max(dt, 1e-3), 0, 2); this.welt.ton.spiel('stift', { tonhoehe: (rad ? 0.7 : 1) + tempo * 0.12, laut: 0.25 + 0.2 * tempo, seite: st.spitze[0] * 0.5 }); }
@@ -164,7 +200,9 @@ export default class Kurs extends Szene {
     }
     if (this.zieht && Math.abs(st.messung().laenge - this.gegriffen) > 0.02) this.bewegt = true;
     const d = st.jenseits(st.spitze, this.wert); if (d !== this.draussen) this.uebertritt(st.spitze, d);
-    const m = st.messung(), r = (this.rationJetzt = ration(this.fahrtJetzt())); this.tablett.setzeFaecher(r.faecher); this.uhr?.setze(m.dauer, m.dauer + st.heimweg(), st.leer, st.zu && this.darfAblegen());
+    const m = st.messung(), r = (this.rationJetzt = ration(this.fahrtJetzt())); this.tablettStellen(r, dt);
+    if (this.schein) { const was = this.schein.setze(this.jahr === 1999 ? [m.hoheit, m.dauer] : [m.hoheit], st.hafen === null ? '' : this.jahr === 1999 ? 'Hafen!' : 'Hafen'); if (was === 'voll') this.schlag(0.5); else if (was) this.welt.ton.spiel('klick', { tonhoehe: 1.25, laut: 0.35, seite: 0.5 }); }
+    this.uhr?.setze(m.dauer, m.dauer + st.heimweg(), st.leer, st.zu && this.darfAblegen());
     this.zeigeHilfe(); this.setzeSchiff(st.spitze, st.richtung);
   }
   /** Die Linie wird überquert: Butter läuft wie Farbe ins Papier, oder zieht sich zurück */
@@ -222,7 +260,7 @@ export default class Kurs extends Szene {
   /** 1999: das letzte Überqueren, von draußen nach drinnen. Die Butterplatte läuft leer, stotternd wie eine Walze ohne Farbe.
    *  `punkte` = gezeichneter Kurs (KursErgebnis.punkte); ohne ihn fährt das Schiff einen eigenen Bogen heim. Danach bleibt uPlatteY auf 0. */
   async letzteLinie(punkte?: P[]) {
-    this.modus = 'fahrt'; if (this.uhr) this.uhr.gruppe.visible = false; this.tablett.gruppe.visible = false; this.welt.ui.hinweis(null); this.linie.objekt.visible = this.kerben.visible = this.ringe.visible = false; for (const q of this.zahlen) (q.userData.f as Feder).ziel = 0; this.sturz = 0; this.kiel.leeren();
+    this.modus = 'fahrt'; if (this.uhr) this.uhr.gruppe.visible = false; if (this.schein) this.schein.gruppe.visible = false; this.tablett.gruppe.visible = false; this.welt.ui.hinweis(null); this.linie.objekt.visible = this.kerben.visible = this.ringe.visible = false; for (const q of this.zahlen) (q.userData.f as Feder).ziel = 0; this.sturz = 0; this.kiel.leeren();
     let l: P[] = []; if (punkte && punkte.length > 8) { const v = teile(punkte, 600); let i = v.length - 1; while (i > 0 && !this.stift.jenseits(v[i], this.wert)) i--; if (i > 10) { let a = i, s = 0; while (a > 0 && s < 0.5 && this.stift.jenseits(v[a], this.wert)) { s += Math.hypot(v[a][0] - v[a - 1][0], v[a][1] - v[a - 1][1]); a--; } let b = i; s = 0; while (b < v.length - 1 && s < 0.34) { s += Math.hypot(v[b][0] - v[b + 1][0], v[b][1] - v[b + 1][1]); b++; } l = v.slice(a, b + 1); } }
     if (l.length < 12) { const g = this.grenzPunkte[Math.round(NL * 0.80)]; l = [[g[0] + 0.62, g[1] - 0.20], [g[0] + 0.30, g[1] - 0.14], g, [misch(g[0], START[0], 0.45), misch(g[1], START[1], 0.45)]]; }
     l = glaette(teile(l, 300), 25); const u = this.karte.meer.u; u.uFlutOrt.value.set(...l[0]); this.flut = this.flutZiel = 3.4; this.draussen = true; this.nah.wert = this.nah.ziel = 0.62; this.blick.set(l[0][0], 0, l[0][1]); this.blickZiel.copy(this.blick);
@@ -247,7 +285,7 @@ export default class Kurs extends Szene {
   tick(dt: number, zeit: number) {
     this.karte.tick(dt, zeit); if (this.modus === 'zeichnen') this.zeichneTick(dt);
     this.flut += klemm(this.flutZiel - this.flut, -dt * (2.4 + this.flut * 1.2), dt * (0.55 + this.flut * 1.5)); this.karte.meer.u.uFlutR.value = this.flut <= 0 ? -1 : this.flut;
-    this.linie.u.uZeit.value = zeit; this.tablett.tick(dt); this.uhr?.tick(dt);
+    this.linie.u.uZeit.value = zeit; this.tablett.tick(dt); this.uhr?.tick(dt); this.schein?.tick(dt); this.tropfenTick(dt);
     for (const q of this.zahlen) { const f = q.userData.f as Feder; f.tick(dt); q.visible = f.wert > 0.03; q.scale.setScalar(Math.max(0.01, f.wert)); }
     // Schiff auf den Wellen
     const [x, z] = this.stelleSchiff, m = this.karte.meer, hub = this.schiffHub.tick(dt), gr = this.schiffGr.tick(dt), c = Math.cos(this.schiffDreh), si = -Math.sin(this.schiffDreh), hv = m.hoehe(x + c * 0.06, z + si * 0.06), hh = m.hoehe(x - c * 0.06, z - si * 0.06);
@@ -260,6 +298,7 @@ export default class Kurs extends Szene {
     if (this.plakat.gruppe.visible === an) return; const k = this.karte, s = k.meer.seegang, tief = an ? Math.min(0, SEE_Y + (0.05 + 1.15 * s * s + 0.25 * s) * 0.012 - 0.0115) : 0;
     this.plakat.gruppe.visible = this.kielGross.objekt.visible = an; this.kiel.objekt.visible = this.linie.objekt.visible = this.kanal.objekt.visible = this.kerben.visible = k.flagge.visible = !an; for (const q of this.zahlen) (q.userData.f as Feder).ziel = an ? 0 : (q.userData.f as Feder).ziel; for (const m of k.moewen) m.gr.visible = !an;
     if (this.gross) { this.gross.visible = an; this.klein.visible = !an; } for (const b of [this.rot.objekt, this.alt.objekt, this.kielGross.objekt]) b.position.y = tief;
+    this.sonne.position.set(-1.6, an ? 2.4 : 3.2, an ? 2.6 : -1.5); // auf Wellenhöhe steht die Sonne hinter der Betrachterin: Das Schiff ist papierweiß
     if (!an) k.meer.koerper();
   }
   private kameraTick(dt: number, zeit: number, x: number, z: number) {
@@ -275,7 +314,7 @@ export default class Kurs extends Szene {
     }
     p.y += ruck; this.kamera.position.copy(p); this.kamera.lookAt(zi); this.kamera.near = this.sturz > 0.3 ? 0.01 : 0.2; this.kamera.far = 12; this.kamera.updateProjectionMatrix();
   }
-  abbauen() { this.ab.forEach((f) => f()); this.welt.ui.hinweis(null); this.karte.entsorgen(); this.uhr?.entsorgen(); this.tablett.entsorgen(); this.plakat.entsorgen(); super.abbauen(); }
+  abbauen() { this.ab.forEach((f) => f()); this.welt.ui.hinweis(null); this.karte.entsorgen(); this.uhr?.entsorgen(); this.schein?.entsorgen(); this.tablett.entsorgen(); this.plakat.entsorgen(); super.abbauen(); }
 }
 
 /** Werkbank: ?szene=kurs&jahr=1976&auftrag=kurz&budget=1.5 | &springt=1 | &letzte=1 */

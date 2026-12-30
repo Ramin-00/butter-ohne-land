@@ -24,10 +24,13 @@ export class Ui {
   private welt: Welt | null = null;
   private sperren: Sperre[] = [];
   private reden = new Set<Rede>();
+  /** Nebenbei Gesagtes je Sprecher: Der nächste Satz derselben Person zieht den vorigen Streifen weg */
+  private nebenbei = new Map<string, () => void>();
   private ansage = el('div', 'nur-vorlesen');
   private notiz: { wurzel: HTMLElement; ziel?: SprechZiel; bogen: SVGSVGElement; text: HTMLElement; alt: string } | null = null;
   private ring: SVGSVGElement;
   private tonAn = false;
+  private ausgabe = 0;
 
   constructor(readonly wurzel: HTMLElement) {
     werkstoffe();
@@ -60,6 +63,8 @@ export class Ui {
   klang(k: Klang, laut = 1) { this.ton?.spiel(k, { laut }); }
   sperre(s: Sperre): () => void { this.sperren.push(s); return () => { this.sperren = this.sperren.filter((x) => x !== s); }; }
   /** wartet auf Klick, Leertaste oder Enter */
+  /** Schriften abwarten; kam währenddessen ein Abbruch (leeren), geht es nicht weiter */
+  async schriften(): Promise<void> { const n = this.ausgabe; await Promise.race([Promise.all([document.fonts.status === 'loading' ? document.fonts.ready : null, document.fonts.load('100px Caprasimo')]), new Promise((ok) => setTimeout(ok, 1500))]); if (n !== this.ausgabe) await new Promise(() => {}); }
   bisWeiter(): Promise<void> { return new Promise((ok) => { const frei = this.sperre({ weiter: () => { frei(); ok(); } }); }); }
   /** Menü, Akte: legt ein Blatt über alles. Spieluhr der UI steht, Spieleingabe ist gesperrt, der Rest nicht fokussierbar. Rückgabe = aufheben */
   vorn(schicht: HTMLElement): () => void {
@@ -70,12 +75,12 @@ export class Ui {
   }
   vorlesen(t: string) { const p = el('p', '', t); this.ansage.append(p); while (this.ansage.childElementCount > 6) this.ansage.firstElementChild!.remove(); }
   /** alles Papier vom Bild nehmen (Abbruch, zurück zum Titel). Offene Promises bleiben offen. */
-  leeren() { this.bew.leeren(); this.sperren = []; this.reden.clear(); this.notiz = null; for (const k of [...this.wurzel.children]) if (k !== this.ansage && k !== this.ring && !k.classList.contains('bleibt')) k.remove(); }
+  leeren() { this.ausgabe++; this.wurzel.classList.remove('erzaehlung'); this.bew.leeren(); this.sperren = []; this.reden.clear(); this.nebenbei.clear(); this.notiz = null; for (const k of [...this.wurzel.children]) if (k !== this.ansage && k !== this.ring && !k.classList.contains('bleibt')) k.remove(); }
 
   // ---- Sprechen --------------------------------------------------------
   /** Papierstreifen am Kopf der Figur; ohne Ziel Erzählstreifen unten. dauer: spricht nebenbei und verschwindet von selbst */
   async sprich(wer: string, text: string, ziel?: SprechZiel, o: { dauer?: number; stimme?: string } = {}): Promise<void> {
-    if (document.fonts.status === 'loading') await document.fonts.ready;
+    if (document.fonts.status === 'loading') await this.schriften();
     text = setzen(text); this.vorlesen(wer ? `${wer}: ${text}` : text);
     const saat = saatAus(wer + text), z = wuerfel(saat);
     const streifen = el('div', 'schicht rede ' + (ziel ? 'am-kopf' : 'erzaehlt')); streifen.setAttribute('aria-hidden', 'true');
@@ -127,7 +132,7 @@ export class Ui {
     const drucke = () => { const w = worte[n++]; w.classList.add('da'); if (stimme) this.ton?.silbe(stimme); return 0.05 + w.textContent!.length * 0.019 + (/[.!?…]“?$/.test(w.textContent!) ? 0.26 : /[,:;–]$/.test(w.textContent!) ? 0.12 : 0); };
     const setzer = { ziel: undefined, folgen: (dt: number) => { if (fertig) return; warte -= dt; while (warte <= 0 && n < worte.length) warte += drucke(); if (n >= worte.length) { fertig = true; streifen.classList.add('fertig'); } } } as Rede;
     this.reden.add(setzer);
-    if (o.dauer !== undefined) await this.bew.warte(o.dauer);
+    if (o.dauer !== undefined) { let los = () => {}; const abgeloest = new Promise<void>((ok) => { los = ok; }); this.nebenbei.get(wer)?.(); this.nebenbei.set(wer, los); await Promise.race([this.bew.warte(o.dauer), abgeloest]); if (this.nebenbei.get(wer) === los) this.nebenbei.delete(wer); }
     else await new Promise<void>((ok) => { const frei = this.sperre({ weiter: () => { if (!fertig) { worte.forEach((w) => w.classList.add('da')); n = worte.length; fertig = true; streifen.classList.add('fertig'); } else { frei(); ok(); } } }); });
     this.reden.delete(setzer); this.klang('papier', 0.25);
     // Der Streifen wird weggezogen; das Spiel läuft schon weiter

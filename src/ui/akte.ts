@@ -17,7 +17,7 @@ export class Akte {
   /** start: Abschnitt-ID ('1981', 'land') oder 'ueber' */
   async oeffnen(start?: string): Promise<void> {
     const ui = this.welt.ui; this.seiten = this.bauen();
-    const schicht = el('div', 'schicht akte'); schicht.setAttribute('role', 'dialog'); schicht.setAttribute('aria-modal', 'true'); schicht.setAttribute('aria-label', 'Akteneinsicht');
+    const schicht = el('div', 'schicht akte'); schicht.tabIndex = -1; schicht.setAttribute('role', 'dialog'); schicht.setAttribute('aria-modal', 'true'); schicht.setAttribute('aria-label', 'Akteneinsicht');
     const raster = el('i', 'rasterschleier'); const ordner = el('div', 'ordner'); const deckel = blatt('ordner-deckel', { b: 1100, h: 700, saat: 31, unten: 'glatt' }); deckel.wurzel.setAttribute('aria-hidden', 'true');
     const reiter = el('div', 'akte-reiter'); reiter.setAttribute('role', 'tablist'); reiter.setAttribute('aria-orientation', 'vertical'); reiter.setAttribute('aria-label', 'Register');
     const platz = el('div', 'akte-platz'); const zu = el('button', 'akte-zu', 'Akte schließen'); zu.type = 'button';

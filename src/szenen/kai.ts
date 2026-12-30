@@ -108,7 +108,7 @@ export default class Kai extends SprechSzeneBasis implements KaiBild {
   private orteSetzen() {
     this.orte = {
       draussen: { p: [-14, 0, 9] }, deck: { p: [-3.6, 0, GANG_Z + 1], dreh: -90 }, gangway: { p: [-4.3, 0, -28.6], dreh: -22 }, neben: { p: [-6.1, 0, -28.9], dreh: 40 },
-      zoll: { p: [-6.4, 0, -13.85], dreh: 12 }, bude: { p: [-8.2, 0, -14.6], dreh: 30 }, schlange: { p: [-4.7, 0, -12.7], dreh: -110 }, bus: { p: [-13.8, 0, -34], dreh: -90 }, bank: { p: [-3.6, 0, -5.4], dreh: 45, sitzt: true }, promenade: { p: [-8, 0, -4] },
+      zoll: { p: [-6.4, 0, -13.85], dreh: 12 }, bude: { p: [-8.2, 0, -14.6], dreh: 30 }, schlange: { p: [-4.95, 0, -12.6], dreh: -110 }, daneben: { p: [-4.12, 0, -13.35], dreh: -70 }, bus: { p: [-13.8, 0, -34], dreh: -90 }, bank: { p: [-3.6, 0, -5.4], dreh: 45, sitzt: true }, promenade: { p: [-8, 0, -4] },
     };
     this.eingang = 'draussen';
     this.wege = { 'promenade>bank': [[-4.2, 0, -4]], 'draussen>gangway': [[-7, 0, -8]] };
@@ -129,8 +129,8 @@ export default class Kai extends SprechSzeneBasis implements KaiBild {
   async geht(wer: string, wohin?: string) { void this.rahmen(wohin === 'bus' ? 'bus' : wohin, 3); await super.geht(wer, wohin); }
   protected ruf(wer: string) { this.stelle(wer, /^erwin/.test(wer) || this.wo('rohwer') ? 'schlange' : 'neben'); }
   async sag(wer: string, text: string, o: { dauer?: number; geste?: string; blick?: string } = {}) {
-    if (wer === 'thode' && !this.figuren.has(wer)) this.stelle('thode', this.wo('rohwer') === 'zoll' ? 'schlange' : 'gangway');
-    const ort = this.wo(wer); void this.rahmen(ort === 'schlange' || ort === 'bude' ? 'zoll' : ort === 'neben' ? 'gangway' : ort, 1.4); await super.sag(wer, text, o);
+    if (wer === 'thode' && !this.figuren.has(wer)) this.stelle('thode', this.wo('rohwer') === 'zoll' ? 'daneben' : 'gangway');
+    const ort = this.wo(wer); void this.rahmen(ort === 'schlange' || ort === 'daneben' || ort === 'bude' ? 'zoll' : ort === 'neben' ? 'gangway' : ort, 1.4); await super.sag(wer, text, o);
   }
 
   async ankunftBus() {
@@ -138,14 +138,21 @@ export default class Kai extends SprechSzeneBasis implements KaiBild {
     await this.bew.warte(3.4); this.busNick.stoss(-0.9); this.welt.ton.spiel('ladenglocke', { laut: 0.25, tonhoehe: 0.5 }); await this.bew.warte(0.6);
     const n = this.jahr === 1981 ? 14 : 9;
     for (let i = 0; i < n; i++) void this.bew.warte(i * 0.55).then(() => { this.menge.neu([V(-14.2, 0, -20.4 + (i % 2) * -5), V(-9.5 + z(), 0, -26 - z() * 3), V(-5 + z(), 0, GANG_Z + z() - 0.5), V(-3.2, 0, GANG_Z), V(1.1, DECK_Y, GANG_Z), V(2.4, DECK_Y, GANG_Z)], { tempo: 1.35 + z() * 0.4 }); });
-    await this.bew.warte(4.2);
+    await this.bew.warte(2.4);
   }
   async vonBord(anzahl: number) {
     const z = wuerfel(anzahl); this.moewen.aufstieben(4); const n = Math.min(anzahl, 16);
-    const pfad = () => [V(2.2, DECK_Y, GANG_Z), V(1.1, DECK_Y, GANG_Z), V(-3.2, 0, GANG_Z), V(-4.6 + z() * 0.9, 0, -30 + z()), V(-4.4 + z() * 0.8, 0, -20 + z()), V(-4.7 + z() * 0.7, 0, -12 + z()), V(-7 + z(), 0, -9.6 + z()), V(-11 + z(), 0, -14 + z() * 3), V(-13.4, 0, -30)];
+    let nr = 0; const stadt = (): Vector3[] => [V(-11.6 + z(), 0, -19 + z() * 2), V(-12.2 + z() * 1.4, 0, -9), V(-13 + z() * 1.6, 0, 1), V(-17, 0, 14)]; // die anderen gehen zu Fuß in den Ort, links an der Betrachterin vorbei
+    const pfad = () => [V(2.2, DECK_Y, GANG_Z), V(1.1, DECK_Y, GANG_Z), V(-3.2, 0, GANG_Z), V(-4.6 + z() * 0.9, 0, -30 + z()), V(-6.4 + z(), 0, -23.5 + z() * 2), ...(nr++ % 3 ? stadt() : [V(-10.6 + z(), 0, -22.6 + z() * 3), V(-13.4, 0, -28 - z() * 3)])]; // hinter der Bude entlang zum Bus: Vor dem Zolltisch bleibt es frei
     // die ersten sind schon unterwegs, wenn der Vorhang aufgeht
-    for (let i = 0; i < n; i++) { const vorn = Math.max(0, 5 - i); const los = (p: Vector3[]) => this.menge.neu(p, { tempo: 1.25 + z() * 0.25 }); if (vorn) { const p = pfad(), zz = -10 - (5 - vorn) * 4.6; los([V(-4.4 + (i % 2) * 0.9, 0, zz - 2), ...p.filter((q, k) => k > 3 && q.z > zz), p[7], p[8]]); } else void this.bew.warte((i - 5) * 0.75).then(() => { los(pfad()); }); }
-    await this.bew.warte(Math.min(7.5, 3 + anzahl * 0.35));
+    const anstehen: [number, number][] = [[-4.55, -15.6], [-4.1, -16.7], [-4.25, -18], [-3.8, -19.1]]; // die Ehrlichen warten am Tisch, hintereinander
+    for (let i = 0; i < n; i++) {
+      const los = (p: Vector3[], o = {}) => this.menge.neu(p, { tempo: 1.25 + z() * 0.25, ...o });
+      if (i < 4) { const [x, zz] = anstehen[i], p = los([V(x - 0.1, 0, zz - 2.2 - i * 0.5), V(x, 0, zz)], { amEnde: 'bleibt' }); if (p) p.fertig = () => { const o = p.f.objekt, a = o.rotation.y; void this.bew.tween(0.5, (v) => { o.rotation.y = a + Math.atan2(Math.sin(-0.35 - a), Math.cos(-0.35 - a)) * v; }); p.f.blick(V(-6.4, 1.4, -13.6)); }; }
+      else if (i < 9) { const q = i - 4, p = stadt(); los(q < 3 ? [V(-12 + (q % 2) * 0.9, 0, -8.5 - q * 2.6), ...p.slice(q < 1 ? 2 : 1)] : [V(-7.5 - (q - 3) * 1.8, 0, -23 + (q - 3) * 1.4), ...p]); }
+      else void this.bew.warte((i - 8) * 0.6).then(() => { los(pfad()); });
+    }
+    await this.bew.warte(Math.min(5.5, 2.6 + anzahl * 0.22));
   }
 
   private tuten() {

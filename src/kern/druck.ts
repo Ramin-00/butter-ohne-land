@@ -84,8 +84,9 @@ export class Druckwerk {
   private von: Palette = PALETTEN[1976];
   private nach: Palette = PALETTEN[1976];
   private mischung = 1;
-  /** Renderauflösung relativ zu CSS-Pixeln; wird bei niedriger Bildrate automatisch gesenkt */
-  guete = Math.min(window.devicePixelRatio || 1, 2);
+  /** Renderauflösung relativ zu CSS-Pixeln; wird bei niedriger Bildrate automatisch gesenkt (kern/guete.ts) */
+  guete = 1;
+  private faktor = 1;
   breite = 1; hoehe = 1;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -117,7 +118,9 @@ export class Druckwerk {
 
   groesse() {
     const b = innerWidth, h = innerHeight;
-    this.breite = b; this.hoehe = h;
+    this.breite = b; this.hoehe = h; if (!b || !h) return;
+    // Höchstens 6 Millionen Bildpunkte: Auf 4K- und 5K-Schirmen reicht das für Druckraster und spart über 1 GB Grafikspeicher
+    this.guete = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(6e6 / (b * h))) * this.faktor;
     this.renderer.setPixelRatio(this.guete);
     this.renderer.setSize(b, h, false);
     const B = Math.floor(b * this.guete), H = Math.floor(h * this.guete);
@@ -125,6 +128,12 @@ export class Druckwerk {
     this.u.uGroesse.value.set(B, H);
     this.u.uPunkt.value = Math.max(3.2, (H / 1080) * 4.6);
     this.u.uVersatz.value = H / 1080;
+  }
+  /** Auflösung (Anteil der vollen) und Kantenglättung setzen */
+  stufe(faktor: number, glaettung: number) {
+    this.faktor = faktor;
+    if (this.ziel.samples !== glaettung) { this.ziel.dispose(); this.ziel.samples = glaettung; }
+    this.groesse();
   }
   /** Farbdosen wechseln; dauer in Sekunden */
   palette(name: PalettenName, sofort = false) {
@@ -152,5 +161,7 @@ export class Druckwerk {
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.quadSzene, this.quadKamera);
   }
+  /** Leeres Papier, solange keine Szene steht (sonst bliebe die Fläche schwarz) */
+  leer() { const u = this.u, s = u.uSchleier.value; u.uSchleier.value = 1; this.renderer.setRenderTarget(null); this.renderer.render(this.quadSzene, this.quadKamera); u.uSchleier.value = s; }
   start() { this.farbenSetzen(); }
 }

@@ -15,7 +15,14 @@ export function tresenBauen(muster: (c: CanvasRenderingContext2D, b: number, h: 
   const g = new Group(); const b = new Bau();
   b.kasten(3.4, 0.045, 0.86, 0, TRESEN - 0.026, 0.08, W, { fase: 0.012 }).kasten(3.4, 0.05, 0.02, 0, TRESEN - 0.03, 0.515, D, { fase: 0.006 }).kasten(3.4, 0.05, 0.02, 0, TRESEN - 0.03, -0.355, D, { fase: 0.006 });
   b.kasten(3.4, 0.9, 0.7, 0, 0.45, 0.06, D); g.add(b.fertig({ linie: 0.7 }));
-  const p = new Blatt(2048, 512).zeichne(muster).tafel(3.38, 0.84, { schatten: 0.8, linie: 0.7 }); p.rotation.x = -Math.PI / 2; p.position.set(0, TRESEN - 0.002, 0.08); g.add(p); return g;
+  const p = new Blatt(2048, 512).zeichne(muster).tafel(3.38, 0.84, { schatten: 0.8, linie: 0.7 }); p.rotation.x = -Math.PI / 2; p.position.set(0, TRESEN - 0.002, 0.08); g.add(p);
+  // Schubladen auf Wiebkes Seite: das Einzige an Bord, was ihr gehört
+  const lade = new Blatt(2048, 256).zeichne((c, b, h) => {
+    c.fillStyle = T.petrol; c.fillRect(0, 0, b, h); const n = ['Tüten', 'Kordel', 'Bonrollen', 'Kreide', 'Pflaster', 'Privat'], w = b / n.length;
+    n.forEach((t, i) => { const x = i * w; c.strokeStyle = T.papier; c.lineWidth = 3.5; c.strokeRect(x + 9, 14, w - 18, h - 30); c.lineWidth = 1.6; for (let k = 0; k < 7; k++) { const y = 34 + k * 28; c.beginPath(); for (let q = 22 + ((k * 53) % 60); q < w - 24 - ((k * 37) % 70); q += 10) c.lineTo(x + q, y + Math.sin(q * 0.03 + k + i) * 4); c.stroke(); }
+      c.save(); c.translate(x + w / 2, 74); c.rotate((((i * 7) % 5) - 2) * 0.012); c.fillStyle = T.papier; c.fillRect(-82, -29, 164, 58); c.fillStyle = i === 5 ? T.rot : T.petrol; c.font = `30px ${HAND}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 2); c.restore();
+      c.fillStyle = T.papier; c.beginPath(); c.arc(x + w / 2, 138, 30, 0, Math.PI); c.fill(); c.fillStyle = T.petrol; c.beginPath(); c.arc(x + w / 2, 138, 17, 0, Math.PI); c.fill(); });
+  }).tafel(2.7, 0.3375, { schatten: 0.3, linie: 0.45 }); lade.position.set(0, TRESEN - 0.235, 0.4125); g.add(lade); return g;
 }
 export class Handlauf {
   readonly objekt = new Group(); readonly fang = fang(1.7, 0.1, 0.12, 0); readonly heiss = new Feder(0, 0, 200, 20);

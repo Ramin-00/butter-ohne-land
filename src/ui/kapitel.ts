@@ -16,7 +16,7 @@ let messer: CanvasRenderingContext2D | null = null;
 const breite = (t: string) => { messer ??= document.createElement('canvas').getContext('2d')!; messer.font = '100px Caprasimo'; return messer.measureText(t).width / 100; };
 
 export async function kapitelTafel(ui: Ui, jahr: string, titel: string, zeile: string, o: KapitelOptionen) {
-  await document.fonts.load('100px Caprasimo');
+  await ui.schriften();
   titel = setzen(titel); zeile = setzen(zeile); ui.vorlesen(`${jahr}. ${titel}. ${zeile}`);
   const W = innerWidth, H = innerHeight, ruhig = ui.ruhig;
   const tafel = el('div', 'schicht kapitel'); tafel.setAttribute('aria-hidden', 'true');

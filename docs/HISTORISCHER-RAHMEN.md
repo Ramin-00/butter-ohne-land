@@ -97,13 +97,15 @@ Frei erfunden. Keine historische Behauptung nötig. Bitte keine hinzufügen.
 16. **Alle Schätzungen** haben einen Auftraggeber. Nie ohne ihn nennen.
 17. **Währung** ist die Mark, auch 1999 im Laden.
 
-## Abgleich mit dem Drehbuch (Stand 30.12.2026)
+## Abgleich mit dem Drehbuch (Faktenprüfung 30.12.2026)
 
-| Stelle | Problem | Vorschlag |
-|---|---|---|
-| Kap. 1, erste Fahrt: Nr. 9 und 10 wollen Kaffee, Nr. 11 Schnaps | Fächer gibt es nicht | So lassen, aber mit `fehlt`-Satz: Erwin bekommt keinen Schnaps. Das ist der Grund, warum Thode nach Dänemark will |
-| Kap. 1, Rohwer und das „Fläschchen“ | wäre nicht frei gewesen | Erwin meldet etwas Erlaubtes an, etwa zwei Schachteln Zigaretten |
-| Kap. 1, Kommentar „§ 3 Abs. 4 und 5“ | Absatz 4 gilt nicht für diese Fahrten | nur Abs. 5 |
-| Kap. 4, Käthe möchte Kaffee | nach zwei Stunden kein Kaffeefach | `fehlt`-Satz ergänzen oder Kaffee streichen |
-| Kap. 4, Brief „wir Kaufleute haben recht bekommen“ | als Vaters Sicht in Ordnung | Die Akte rückt es zurecht |
-| Kap. 5, „nur noch eine Übergangsfrist“ | richtig für Dänemark | Der Kurs muss `landgang` liefern, `touch` genügt 1996 nicht |
+Die früheren Einwände sind im Drehbuch berücksichtigt: `fehlt`-Sätze für Kaffee und Schnaps auf der kurzen Fahrt (1976, 1985), Erwin meldet Schokolade an, 1996 wird mit Landgang gefahren.
+
+| Stelle | Was zu beachten bleibt |
+|---|---|
+| Kleine Ration, Rechtsgrundlage | § 3 Abs. 5 EF-VO; aus Abs. 4 kommt nur die Menge von 40 Zigaretten |
+| Dokumente | Wörtliches bleibt wörtlich, auch „daß“. „Sinngemäß“ und „Nachgestellt“ nicht entfernen |
+| Kap. 4, Brief des Vaters und Urteil im Fenster | erfunden, so in der Akte benannt |
+| Kap. 4, „fünfmal … jetzt dreimal“ | Rechnung eines Kapitäns in Travemünde [Q-PRESSE-01], keine Statistik |
+| Kap. 5, Schwiegersohn und Freitag | aus dem Text zur Reportage geliehen [Q-REG-16], so in der Akte benannt |
+| Karte | Lage der Seezollgrenze nicht belegt, darum „schematisch“ |

@@ -4,6 +4,7 @@ import { ABSCHNITTE } from './drehbuch/kapitel';
 import { Titel } from './ui/titel';
 import { Menue } from './ui/menue';
 import { Akte } from './ui/akte';
+import { meldung } from './ui/meldung';
 
 /** Äußerer Rahmen: Titel, Kapitel nacheinander, Pause, Akteneinsicht. */
 export async function ablauf(b: Buehne) {
@@ -12,14 +13,16 @@ export async function ablauf(b: Buehne) {
   const menue = new Menue(w, b, ABSCHNITTE.map((a) => ({ jahr: a.jahr, titel: a.titel })));
   let regie: Regie | null = null;
 
-  const aufraeumen = () => { regie?.abbrechen(); regie = null; w.ui.leeren(); b.pause = false; w.druck.u.uPlatteY.value = 1; w.eingabe.gesperrt = false; };
+  /** Bricht ein Ablauf unerwartet ab, steht das Spiel sonst stumm: lieber sagen, was hilft */
+  const sicher = (p: Promise<void>) => void p.catch((e) => { console.error(e); meldung('Da ist Sand im Getriebe', 'Das Spiel ist an dieser Stelle hängen geblieben. Bitte neu laden: „Weiterfahren“ bringt dich zum Anfang des letzten Kapitels.', true); });
+  const aufraeumen = () => { if (regie) { regie.abbrechen(); b.stilllegen(); } regie = null; w.ton.schweig(); w.ui.leeren(); b.pause = false; w.druck.u.uPlatteY.value = 1; w.eingabe.gesperrt = false; };
   const fahren = async (ab: number) => {
     aufraeumen();
     const r = (regie = new Regie(b));
     for (let i = ab; i < ABSCHNITTE.length; i++) { await r.abschnitt(i); if (r.tot) return; }
     regie = null;
     await akte.oeffnen('land');
-    void anLand();
+    await anLand();
   };
   const anLand = async () => {
     aufraeumen();
@@ -29,14 +32,14 @@ export async function ablauf(b: Buehne) {
     for (;;) {
       const n = d().abschnitt;
       const wahl = await titel.zeigen({ kannWeiter: n > 0 && n < ABSCHNITTE.length });
-      if (wahl === 'neu') { w.stand.neu(); return void fahren(0); }
-      if (wahl === 'weiter') return void fahren(n);
+      if (wahl === 'neu') { w.stand.neu(); return sicher(fahren(0)); }
+      if (wahl === 'weiter') return sicher(fahren(n));
       if (wahl === 'akte') await akte.oeffnen();
-      else { const e = await menue.oeffnen('einstellungen'); if (e.art === 'kapitel') return void fahren(e.abschnitt); }
+      else { const e = await menue.oeffnen('einstellungen'); if (e.art === 'kapitel') return sicher(fahren(e.abschnitt)); }
     }
   };
-  menue.binden((e) => { if (e.art === 'land') void anLand(); else if (e.art === 'kapitel') void fahren(e.abschnitt); }, () => regie !== null);
+  menue.binden((e) => { if (e.art === 'land') sicher(anLand()); else if (e.art === 'kapitel') sicher(fahren(e.abschnitt)); }, () => regie !== null);
 
   const kap = Number(new URLSearchParams(location.search).get('kapitel')); // Werkbank: ?kapitel=3
-  if (kap) void fahren(kap - 1); else await anLand();
+  if (kap) sicher(fahren(kap - 1)); else sicher(anLand());
 }

@@ -1,6 +1,7 @@
 import { BoxGeometry, Color, Group, Mesh, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { tintenMaterial } from '../kern/material';
+import { bytes } from '../kern/bytes';
 
 /**
  * Modellregister. Blender-Skripte in werkstatt/blender schreiben src/modelle/<datei>.glb.
@@ -16,7 +17,7 @@ export function modelleLaden(fortschritt?: (v: number) => void): Promise<void> {
   return (geladen ??= (async () => {
     const lader = new GLTFLoader(); const alle = Object.entries(dateien); let n = 0;
     for (const [, url] of alle) {
-      const puffer = await (await fetch(url)).arrayBuffer();
+      const puffer = await bytes(url);
       const g = await lader.parseAsync(puffer, '');
       for (const k of [...g.scene.children]) { einfaerben(k); lager.set(k.name, k); }
       fortschritt?.(++n / alle.length);

@@ -150,7 +150,7 @@ export class Raum {
     const seil: [number, number, number][] = []; for (let i = 0; i <= 24; i++) { const t = i / 24; seil.push([x0 + t * spanne, 2.09 - Math.sin(t * Math.PI) * 0.05, FRONT + 0.13]); }
     this.kette.add(new Bau().rohr(seil, 0.004, D, 48).fertig({ linie: 0.1, wirft: false }));
     texte.forEach(([a, p], i) => {
-      const t = (i + 0.5) / n; const bl = new Blatt(360, Math.round(360 * H / B)).zeichne((c, b, h) => { c.strokeStyle = T.petrol; c.lineWidth = 5; c.strokeRect(9, 9, b - 18, h - 18); if (p) { schrift(c, a, b / 2, h * 0.27, 36, T.petrol, TITEL); schrift(c, p, b / 2, h * 0.66, 82, T.rot, TITEL); } else schrift(c, a, b / 2, h * 0.53, 74, i % 2 ? T.rot : T.petrol, TITEL); });
+      const t = (i + 0.5) / n; const bl = new Blatt(360, Math.round(360 * H / B)).zeichne((c, b, h) => { c.strokeStyle = T.petrol; c.lineWidth = 5; c.strokeRect(9, 9, b - 18, h - 18); if (p) { schrift(c, a, b / 2, h * 0.27, 33, T.petrol, TITEL); schrift(c, p, b / 2, h * 0.66, 68, T.rot, TITEL); } else schrift(c, a, b / 2, h * 0.53, 74, i % 2 ? T.rot : T.petrol, TITEL); });
       const g = new Group(); g.position.set(x0 + t * spanne, 2.09 - Math.sin(t * Math.PI) * 0.05, FRONT + 0.14); const m = bl.tafel(B, H, { doppelt: true, schatten: 0.2 }); m.position.y = -H / 2; m.castShadow = true; g.add(m); g.rotation.z = (i % 2 ? 1 : -1) * 0.03; g.userData.ruhe = g.rotation.z; this.kette.add(g);
     });
   }

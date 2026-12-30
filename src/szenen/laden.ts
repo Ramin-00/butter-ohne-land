@@ -117,7 +117,7 @@ export default class Laden extends SprechSzeneBasis implements LadenBild {
     if (t.userData.platzhalter) { t.clear(); fl = new Group(); fl.position.set(-0.45, 0, 0); for (const [b, h, x, y] of [[0.1, 2.08, 0.05, 0], [0.1, 2.08, 0.85, 0], [0.9, 0.75, 0.45, 0], [0.9, 0.1, 0.45, 1.98]]) fl.add(kasten(b, h, 0.045, { farbe: tinte(1), linie: 0.4 }, [x, y, 0])); fl.add(rolle(0.02, 0.1, tinte(0), [0.84, 1, 0.05])); t.add(fl); gl = new Group(); gl.position.set(0.1, 2.06, 0.1); gl.add(rolle(0.035, 0.05, tinte(0), [0, -0.08, 0], 0.012)); t.add(gl); }
     this.tuer = { fluegel: fl!, glocke: gl, auf: 0 };
     this.schildBauen(fl!);
-    if (this.jahr === 1985) { const a = netz(new PlaneGeometry(0.42, 0.58), { karte: leinwand(420, 580, (g) => { g.fillStyle = deck(1); g.font = '28px "Courier Prime"'; for (let i = 0; i < 21; i++) g.fillRect(40, 130 + i * 19, 340 - ((i * 53) % 90) * (i % 4 === 3 ? 2 : 0.3), 5); g.font = '40px Caprasimo'; g.fillText('Im Namen des', 60, 66); g.fillText('Rechts', 60, 106); }), doppelt: true, linie: 0.77 }, [1.55, 1.34, 2.99]); a.rotation.y = Math.PI; a.rotation.z = 0.03; s.add(a); }
+    if (this.jahr === 1985) { const a = netz(new PlaneGeometry(0.42, 0.58), { karte: leinwand(420, 580, (g) => { g.fillStyle = deck(1); g.font = '28px "Courier Prime"'; for (let i = 0; i < 21; i++) g.fillRect(40, 130 + i * 19, 340 - ((i * 53) % 90) * (i % 4 === 3 ? 2 : 0.3), 5); g.font = '40px Caprasimo'; g.fillText('Urteil', 60, 66); g.font = '28px "Courier Prime"'; g.fillText('Luxemburg 1984', 60, 106); }), doppelt: true, linie: 0.77 }, [1.55, 1.34, 2.99]); a.rotation.y = Math.PI; a.rotation.z = 0.03; s.add(a); }
     const dazu = (n: string, x: number, y: number, z: number, dreh: number, skala = 1) => { if (!hatModell(n)) return; const o = modell(n); o.position.set(x, y, z); o.rotation.y = dreh; o.scale.setScalar(skala); s.add(o); };
     dazu('schubladenregal', -2.36, 0, 0.9, Math.PI / 2); dazu('emailleschild', -2.02, 1.3, 2.94, Math.PI, 0.95); dazu('papierrolle', 1.12, THEKE, -0.2, -0.5, 0.8);
     if (this.jahr !== 1981) dazu('zeitung', -0.52, THEKE, 0.2, 0.35); if (this.jahr < 1981) dazu('bonbonglas', -1.18, THEKE, 0.16, 0);
@@ -145,7 +145,7 @@ export default class Laden extends SprechSzeneBasis implements LadenBild {
     const sand = leinwand(256, 256, (g) => { g.fillStyle = deck(1); for (let i = 0; i < 46; i++) { const x = (i * 97) % 250, Y = (i * 61) % 250; if (i % 3) g.fillRect(x, Y, 2.5, 2.5); else { g.beginPath(); g.ellipse(x, Y, 11, 1.6, 0.1, 0, 7); g.fill(); } } }, true); sand.repeat.set(70, 6);
     const strand = netz(new PlaneGeometry(200, 26), { karte: sand, linie: 0.05, schatten: 0 }, [0, y + 0.35, q * (vorn ? 24 : 15)], false); strand.rotation.x = -Math.PI / 2 - q * 0.02; s.add(strand);
     const koerbe = vorn ? [[7.5, 21, 3.6], [11.5, 23, 2.8], [5.2, 25, 3.3]] : [[3.4, -13, 0.6], [6.6, -15, -0.3], [-1, -16, 0.2]];
-    if (hatModell('strandkorb')) for (const [x, z, d] of koerbe) { const k = modell('strandkorb', [1.2, 1.6, 0.9]); k.position.set(x, y + 0.35, z); k.rotation.y = d; k.traverse((o) => { o.castShadow = false; }); s.add(k); }
+    if (this.jahr !== 1978 && hatModell('strandkorb')) for (const [x, z, d] of koerbe) { const k = modell('strandkorb', [1.2, 1.6, 0.9]); k.position.set(x, y + 0.35, z); k.rotation.y = d; k.traverse((o) => { o.castShadow = false; }); s.add(k); }
     this.schiff = modell('goldbutt', [36, 9, 9], tinte(0)); this.schiff.position.set(-60, y - 0.2, q * 118); s.add(this.schiff); this.schiff.visible = false; this.schiff.traverse((o) => { o.castShadow = false; });
     if (abend) { const himmel = netz(new PlaneGeometry(700, 160), { karte: leinwand(8, 256, (g) => { const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, deck(0.62)); v.addColorStop(0.55, deck(0.3)); v.addColorStop(0.8, deck(0.04)); v.addColorStop(1, deck(0)); g.fillStyle = v; g.fillRect(0, 0, 8, 256); }), leuchtet: true, linie: 0.02 }, [0, 72, -430], false); s.add(himmel); }
     // Gehweg aus Platten, Bordstein, Kopfsteinpflaster, Promenade mit Mauer
@@ -382,7 +382,7 @@ export default class Laden extends SprechSzeneBasis implements LadenBild {
   async leereStunde(): Promise<void> {
     const e = this.welt.eingabe, ton = this.welt.ton, ui = this.welt.ui, ab: (() => void)[] = []; this.uhrLaut = 0.75;
     const getan = new Set<string>(); let taten = 0, t = 0, gesperrt = false, vorbeiAn = false; const ruhig = this.welt.wenigerBewegung;
-    const tat = (n: string) => { getan.add(n); taten++; ui.hinweis(null); void this.bew.tween(0.5, () => {}).then(() => {}); };
+    let musse = 0; const tat = (n: string) => { getan.add(n); taten++; musse = 0; ui.hinweis(null); void this.bew.tween(0.5, () => {}).then(() => {}); };
     this.schnitt('hinten');
     // ── Theke wischen: Lappen und ein Ring, den es immer schon gab ──
     const lappen = new Group(); const tuch = netz(new PlaneGeometry(0.2, 0.15, 14, 10), { karte: leinwand(256, 192, (g) => { g.fillStyle = deck(1); for (let i = 0; i < 8; i++) { g.fillRect(0, i * 24, 256, 7); g.fillRect(i * 32, 0, 7, 192); } }), doppelt: true, linie: 0.66 }); tuch.rotation.x = -Math.PI / 2; lappen.add(tuch); lappen.position.set(-0.32, THEKE + 0.012, -0.05); lappen.rotation.y = 0.4; this.szene.add(lappen);
@@ -421,19 +421,21 @@ export default class Laden extends SprechSzeneBasis implements LadenBild {
     };
     // Zeitplan: läuft, ob man etwas tut oder nicht
     const plan: [number, () => void][] = [
-      [5, () => void passant('gast_01', 1.15)], [13, () => void passant('gast_05', 1.35)], [20, () => void passant('gast_02', 1.0, 'spiegeln')],
-      [33, () => { if (!getan.has('fenster')) ui.hinweis('Berühr die Dinge. Es ist Zeit genug.'); }],
-      [37, async () => { vorbeiAn = true; ton.spiel('horn', { laut: 0.14 }); await this.bew.warte(1.2); if (e.gezogen) { e.gezogen = null; } gesperrt = true; this.schiffLos(-4.8, 82); await this.blick('schiff', 2.6); await this.bew.warte(5); tat('schiff'); await this.blick('hinten', 2.4); gesperrt = false; }],
-      [50, () => void passant('gast_07', 1.1, 'klinke')], [56, () => void passant('gast_08', 1.3)],
+      [4, () => void passant('gast_01', 1.15)], [10, () => void passant('gast_05', 1.35)], [15, () => void passant('gast_02', 1.0, 'spiegeln')],
+      [29, async () => { vorbeiAn = true; ton.spiel('horn', { laut: 0.14 }); await this.bew.warte(1.2); if (e.gezogen) { e.gezogen = null; } gesperrt = true; this.schiffLos(-4.8, 82); await this.blick('schiff', 2.6); await this.bew.warte(5); tat('schiff'); await this.blick('hinten', 2.4); gesperrt = false; }],
+      [41, () => void passant('gast_07', 1.1, 'klinke')], [46, () => void passant('gast_08', 1.3)],
     ];
-    ui.hinweis('Eine Stunde. Berühr die Dinge im Laden');
+    // Was ihm auffällt, wenn er nichts zu tun hat: eins nach dem anderen, nie als Liste
+    const einfall: [string, string, Object3D][] = [['wischen', '[ziehen] Da ist noch ein Rand auf der Theke.', lappen], ['dose', '[klick] Die Bonbondose steht schief.', dose], ['fliege', '[klick] Eine Fliege. Immerhin Kundschaft.', fliege], ['uhr', '[klick] Geht die Uhr überhaupt?', uhr], ['fenster', '[klick] Draußen ist Betrieb.', glas], ['tuer', '[klick] Ob die Tür klemmt?', this.tuer.fluegel]];
+    ui.hinweis('Eine Stunde. Berühr die Dinge im Laden'); musse = -1.5;
     await new Promise<void>((ok) => {
       const f = (dt: number) => {
-        dtl = dt; t += dt; this.uhrzeit = 14 * 60 + 3 + klemm(t / 82) * 54 + (this.uhrzeit - Math.floor(this.uhrzeit)) * 0; this.uhrzeit = Math.floor(this.uhrzeit); // Minutenzeiger springt
+        dtl = dt; t += dt; this.uhrzeit = 14 * 60 + 3 + klemm(t / 60) * 54 + (this.uhrzeit - Math.floor(this.uhrzeit)) * 0; this.uhrzeit = Math.floor(this.uhrzeit); // Minutenzeiger springt
         while (plan.length && plan[0][0] <= t) plan.shift()![1]();
         if (sitz === 1 && !fliegt) fliege.position.copy(schaleOrt()); else if (!fliegt && !ruhig) { const z = this.sekunde; if (Math.sin(z * 0.9) > 0.55) { fliege.position.x += Math.sin(fliege.rotation.y) * dt * 0.02; fliege.position.z += Math.cos(fliege.rotation.y) * dt * 0.02; fliege.rotation.y += Math.sin(z * 5) * dt * 3; } }
         if (this.tasten.x || this.tasten.y) wische(lz.x - this.tasten.x * dt * 0.9, lz.z + this.tasten.y * dt * 0.9, dt);
-        if (!gesperrt && vorbeiAn && ((t > 64 && getan.size >= 5) || t > 86)) { this.laeuft = this.laeuft.filter((x) => x !== f); ok(); }
+        if (gesperrt || e.gezogen) { musse = Math.min(musse, 1); if (gesperrt) ui.hinweis(null); } else { musse += dt; if (musse > 3) { const rest = einfall.filter(([n]) => !getan.has(n)), x = rest[Math.floor((musse - 3) / 8) % Math.max(1, rest.length)]; ui.hinweis(x ? x[1] : null, x && { ziel: { objekt: x[2], kamera: this.kamera, versatzY: 0.02 } }); } }
+        if (!gesperrt && vorbeiAn && ((t > 50 && getan.size >= 5) || t > 64)) { this.laeuft = this.laeuft.filter((x) => x !== f); ok(); }
       };
       this.laeuft.push(f);
       const reihe = [doseTat, uhrTat, blickTat, fliegeTat, tuerTat]; let r = 0; ab.push(e.taste((c) => { if ((c === 'Space' || c === 'Enter') && !gesperrt) void reihe[r++ % reihe.length](); }));
@@ -484,7 +486,7 @@ class Riegel {
 export async function probe(s: Szene, p: URLSearchParams) {
   const l = s as Laden, was = p.get('was'); if (p.get('blick')) l.schnitt(p.get('blick')!);
   if (was === 'schneiden') return l.schneiden(250);
-  if (was === 'leer') { await l.leereStunde(); await l.kommt('gast_13', 'theke'); await l.sag('gast_13', 'Moin. Können Sie wechseln? Für den Fahrkartenautomaten.'); await l.sag('vater', 'Wo soll’s denn hingehen?'); await l.geht('gast_13'); return 'fertig'; }
+  if (was === 'leer') { await l.leereStunde(); await l.kommt('gast_13', 'theke'); await l.sag('gast_13', 'Moin. Können Sie wechseln? Für den Bus.'); await l.sag('vater', 'Wo soll’s denn hingehen?'); await l.geht('gast_13'); return 'fertig'; }
   if (was === 'draht') { await l.drahtNehmen(); return 'fertig'; }
   if (was === 'schild') { await l.schildUmdrehen(); return 'fertig'; }
   if (was === 'stueck') { l.stueckZeigen(true); await l.blick('stueck', 0.1); await l.sag('vater', 'Frau Petersen war hier.'); return 'fertig'; }

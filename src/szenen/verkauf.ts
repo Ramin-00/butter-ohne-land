@@ -55,7 +55,7 @@ export default class Verkauf extends Szene {
     this.kamera.position.set(0, 1.66, 1.9);
   }
   groesse(b: number, h: number) {
-    const a = b / h; this.kamera.aspect = a; this.kamera.fov = Math.max(44, (2 * Math.atan(0.87 / a) * 180) / Math.PI); this.kamera.updateProjectionMatrix();
+    const a = b / h; this.kamera.aspect = a; this.kamera.fov = Math.max(44, (2 * Math.atan(0.93 / a) * 180) / Math.PI); this.kamera.updateProjectionMatrix();
   }
 
   // ───────── Ablauf ─────────
@@ -123,7 +123,7 @@ export default class Verkauf extends Szene {
     this.mikro.druck.ziel = 1; this.musse = 0;
     if (!this.offen || this.fertig || this.ruft > 0) { this.knack(); return; }
     const leer = this.gaeste.find((g) => !g.figur && g.platz === 0);
-    if (leer && this.stille > 0) { this.welt.ton.spiel('mikro'); this.nochmal(leer); return; }
+    if (leer && this.stille > 0) { if (leer.irrtum++) { this.knack(); return; } this.welt.ton.spiel('mikro'); this.nochmal(leer); return; } // einmal noch, dann bleibt es still
     const da = this.gaeste.filter((g) => !g.geht);
     const k = this.o.kunden[this.naechster]; if (!k) { this.knack(); return; }
     if (da.length >= 3) { this.gedraengel(); return; }
@@ -244,7 +244,7 @@ export default class Verkauf extends Szene {
     await this.fliegen(s, () => kante, 0.2); if (s.ort !== 'flug') return;
     this.welt.ton.spiel('passtNicht'); this.tablett.kipp.stoss(9); if (i < 0) this.tablett.klappern(s.ware); this.stossX.stoss(0.16);
     if (gewollt && g.kunde.sprueche?.voll && this.nurEinmal(g, 'voll')) this.sage(g, g.kunde.sprueche.voll); else if (!g.geht) g.figur?.geste(gewollt ? 'schultern' : 'schuetteln'); g.figur?.blick(kante); g.blickZeit = 1;
-    if (gewollt && this.teller?.muenzen.length && s.ware === 'butter') { this.hinweis('[ziehen] Münze der Reederei aufs Butterfach  [M]', this.teller.objekt, 0.05); this.musse = -4; };
+    if (gewollt && this.teller?.muenzen.length && s.ware === 'butter') { this.hinweis('[ziehen] Das zweite Kilo zahlt die Reederei: Münze aufs Butterfach  [M]', this.teller.objekt, 0.05, 9); }
     await this.bew.tween(0.62, (v) => { s.o.rotation.set(0, 0, Math.sin(v * 19) * 0.24 * (1 - v)); s.o.position.x = kante.x + Math.sin(v * 19) * 0.012; }, K.linear); if (s.ort !== 'flug') return;
     this.zurueck(s);
   }
@@ -285,7 +285,7 @@ export default class Verkauf extends Szene {
     await Promise.all(teile.map(async (s, j) => { await this.bew.warte(j * 0.085); s.ort = 'flug'; ton.spiel('greifen', { tonhoehe: 1.05 + j * 0.05, laut: 0.7 }); const g0 = s.o.scale.x; void this.bew.warte(0.24).then(() => this.bew.tween(0.12, (v) => s.o.scale.setScalar(g0 * (1 - v * 0.75)))); await this.fliegen(s, tasche, 0.36, 0.26, false); this.weg(s); g.stupser.stoss(0.5); }));
     if (this.zettel.objekt.visible) { const z = this.zettel.objekt, a = z.position.clone(); ton.spiel('papier', { laut: 0.5 }); void this.bew.tween(0.36, (v) => { z.position.lerpVectors(a, tasche(), v); z.position.y += Math.sin(v * Math.PI) * 0.2; z.rotation.y += 0.08; z.rotation.z = v * 2; if (v >= 1) { z.visible = false; z.rotation.z = 0; } }, K.sanft); }
     const s = g.kunde.sprueche, ganz = this.komplett(g); this.sage(g, (ganz ? s?.geht : s?.fehlt ?? s?.geht) ?? '');
-    if (g.schmuggel === 'versteckt') this.erg.schmuggelLaufenlassen.push(g.kunde.nummer);
+    if (this.hinweisHalt > 0) this.hinweis(null); if (g.schmuggel === 'versteckt') this.erg.schmuggelLaufenlassen.push(g.kunde.nummer);
     if (this.muenzFach >= 0) { this.tablett.zellen[this.muenzFach].fach.stueck = this.muenzAlt; this.muenzFach = -1; if (this.muenzHand) { const m = this.muenzHand, a = m.position.clone(); this.muenzHand = null; void this.bew.tween(0.35, (v) => { m.position.lerpVectors(a, this.kasse.objekt.position, v); m.position.y += Math.sin(v * 3.14) * 0.2; }).then(() => { this.szene.remove(m); ton.spiel('muenze'); }); } }
     await this.bew.warte(ganz ? 0.22 : 0.5); if (this.fertig) return;
     this.kasse.lade.ziel = 0; ton.spiel('klick', { laut: 0.4 });
@@ -299,14 +299,17 @@ export default class Verkauf extends Szene {
     f.blick(new Vector3(-1.2, 1.9, -0.4)); g.blickZeit = 1.8; f.geste('verstecken'); await this.bew.warte(0.3); this.welt.ton.spiel('papier', { laut: 0.25, tonhoehe: 0.8 });
     const a = w.position.clone(), g0 = w.scale.x; await this.bew.tween(0.5, (v) => { w.position.lerpVectors(a, f.objekt.localToWorld(new Vector3(0.12, 1.02, 0.15)), v); w.scale.setScalar(g0 * (1 - v * 0.55)); }, K.sanft);
     this.szene.remove(w); this.korbWare = null; if (g.geht) return; f.beule(true); g.schmuggel = 'versteckt';
-    if (!this.gezeigt.has('schmuggel')) { this.gezeigt.add('schmuggel'); }
+    // Eine Ecke guckt heraus: Der Mantel ist jetzt sehr eckig
+    f.objekt.add(w); w.scale.multiplyScalar(1.7); w.position.set(-0.1, 1.09, 0.36); w.rotation.set(0.35, 0.15, 0.95); this.ecke = w;
+    if (!this.gezeigt.has('schmuggel')) { this.gezeigt.add('schmuggel'); this.hinweis('[klick] Antippen. Oder wegsehen.  [A]', f.kopf, -0.35, 7); }
     const ab = this.welt.eingabe.greifbar({ objekt: f.objekt, cursor: 'klick', name: `Nummer ${g.kunde.nummer} antippen`, aktiv: () => g.schmuggel === 'versteckt' && !g.geht && !this.kassiert, klick: () => { ab(); this.ertappt(g); } }); this.ertappbar = () => { if (g.schmuggel === 'versteckt' && !g.geht) { ab(); this.ertappt(g); } };
   }
+  private ecke: Object3D | null = null;
   private ertappbar: (() => void) | null = null;
   private ertappt(g: Gast) {
-    g.schmuggel = 'zurueck'; this.erg.schmuggelGesehen.push(g.kunde.nummer); const f = g.figur!; this.welt.ton.spiel('klick', { laut: 0.5 }); g.stupser.stoss(1.4); f.geste('seufzen'); f.blick(this.kamera.position); g.blickZeit = 1.6;
+    this.hinweis(null); g.schmuggel = 'zurueck'; this.erg.schmuggelGesehen.push(g.kunde.nummer); const f = g.figur!; this.welt.ton.spiel('klick', { laut: 0.5 }); g.stupser.stoss(1.4); f.geste('seufzen'); f.blick(this.kamera.position); g.blickZeit = 1.6;
     this.sage(g, ['Ach. Das.', 'Man wird ja wohl mal gucken dürfen.'][this.erg.schmuggelGesehen.length % 2], 2);
-    void this.bew.warte(0.5).then(async () => { f.beule(false); f.geste('reichen'); const w = wareBauen(g.kunde.schmuggelt!, false); this.szene.add(w); const z = this.korb.position.clone().add(new Vector3(0, 0.05, 0)); await this.bew.tween(0.5, (v) => { w.position.lerpVectors(f.objekt.localToWorld(new Vector3(0.12, 1.02, 0.15)), z, v); w.position.y += Math.sin(v * 3.14) * 0.12; w.rotation.y = v * 0.4; }, K.sanft); this.welt.ton.spiel('ablegen'); this.korbWare = w; });
+    void this.bew.warte(0.5).then(async () => { f.beule(false); this.ecke?.removeFromParent(); this.ecke = null; f.geste('reichen'); const w = wareBauen(g.kunde.schmuggelt!, false); this.szene.add(w); const z = this.korb.position.clone().add(new Vector3(0, 0.05, 0)); await this.bew.tween(0.5, (v) => { w.position.lerpVectors(f.objekt.localToWorld(new Vector3(0.12, 1.02, 0.15)), z, v); w.position.y += Math.sin(v * 3.14) * 0.12; w.rotation.y = v * 0.4; }, K.sanft); this.welt.ton.spiel('ablegen'); this.korbWare = w; });
   }
   private muenzFach = -1; private muenzAlt = 1;
   private muenzeNehmen(): Object3D | null { const t = this.teller; if (!t || !t.muenzen.length || this.muenzFach >= 0 || !this.offen) return null; const m = t.muenzen.pop()!; const p = m.getWorldPosition(v3()); t.objekt.remove(m); const n = muenzeBauen(); n.position.copy(p); this.szene.add(n); this.welt.ton.spiel('muenze', { laut: 0.5 }); this.musse = 0; return n; }
@@ -322,10 +325,13 @@ export default class Verkauf extends Szene {
 
   // ───────── Sprechen, Hinweise ─────────
   private sage(g: Gast, text: string, dauer?: number) { if (!text || !g.figur) return; const d = dauer ?? 1.5 + text.length * 0.052; g.redet = d * 0.75; g.figur.sprich(true); void this.welt.ui.sprich(g.kunde.name ?? `Nummer ${g.kunde.nummer}`, text, { objekt: g.figur.kopf, kamera: this.kamera, versatzY: Math.max(0.2, g.figur.hoehe - 1.28) }, { dauer: d, stimme: g.kunde.figur }); }
-  private hinweis(t: string | null, ziel?: Object3D, versatzY = 0.2) { if ((t ?? '') === this.hinweisAn) return; this.hinweisAn = t ?? ''; this.welt.ui.hinweis(t, ziel && { ziel: { objekt: ziel, kamera: this.kamera, versatzY } }); }
+  private hinweisHalt = 0;
+  /** `halt`: so viele Sekunden bleibt er stehen, auch wenn der Ratgeber anderes im Sinn hat */
+  private hinweis(t: string | null, ziel?: Object3D, versatzY = 0.2, halt = 0) { this.hinweisHalt = t ? halt : 0; if ((t ?? '') === this.hinweisAn) return; this.hinweisAn = t ?? ''; this.welt.ui.hinweis(t, ziel && { ziel: { objekt: ziel, kamera: this.kamera, versatzY } }); }
   private ratgeber(dt: number) {
     if (!this.offen || this.fertig || this.ereignis) return; this.musse += dt; const lern = this.jahr === 1976, g = this.vorn;
     if (this.stille > 0) { this.hinweis(null); return; }
+    if (this.hinweisHalt > 0) { this.hinweisHalt -= dt; if (this.hinweisHalt <= 0) { this.hinweis(null); this.musse = 0; } return; }
     const warte = (k: string, ungeduld: number) => this.musse > (lern && !this.gezeigt.has(k) ? 0.7 : ungeduld);
     if (!this.gaeste.some((x) => !x.geht) && this.naechster < this.o.kunden.length) { if (warte('mikro', 7)) { this.hinweis('[klick] Mikrofon: die nächste Nummer rufen  [Leertaste]', this.mikro.objekt, 0.42); } }
     else if (g && !this.kassiert && !this.stuecke.some((s) => s.ort === 'fach') && this.moeglich(g) && !g.kunde.ueblich) { if (warte('ware', 9)) { this.hinweis(`[ziehen] ${NAME[this.wunsch(g)]} aufs Tablett  [${(ORDNUNG.indexOf(this.wunsch(g)) + 1) % 10}]`); if (this.hinweisAn.includes('Tablett')) this.regale.auslagen.get(this.wunsch(g))!.heben.stoss(Math.sin(this.zeit * 5) > 0.93 ? 1.6 : 0); } }
@@ -369,7 +375,7 @@ export default class Verkauf extends Szene {
   private see(dt: number) {
     const s = this.o?.seegang ?? 0.15, ruhig = this.welt.wenigerBewegung ? 0.35 : 1, t = this.zeit;
     if (s > 0.6 && this.offen && !this.fertig && this.stille === 0) {
-      this.wellenUhr -= dt; if (this.wellenUhr <= 0) { this.wellenUhr = 9.5 + (this.zahl % 3) * 1.7; this.welle = 0.001; this.wellenRichtung *= -1; this.welt.ton.spiel('horn', { laut: 0.18, tonhoehe: 0.5 }); this.regale.ruettel(0.8); if (!this.gezeigt.has('halten')) { this.gezeigt.add('halten'); this.hinweis('[maus] Am Handlauf festhalten  [H]', this.rail.objekt, 0); this.musse = -3; } }
+      this.wellenUhr -= dt; if (this.wellenUhr <= 0) { this.wellenUhr = 9.5 + (this.zahl % 3) * 1.7; this.welle = 0.001; this.wellenRichtung *= -1; this.welt.ton.spiel('horn', { laut: 0.18, tonhoehe: 0.5 }); this.regale.ruettel(0.8); if (!this.gezeigt.has('halten')) { this.gezeigt.add('halten'); this.hinweis('[ziehen] Welle! Am Handlauf festhalten  [H]', this.rail.objekt, 0, 4.5); } }
     }
     let boe = 0; if (this.welle > 0) { this.welle += dt; const w = this.welle / 3.6; if (w >= 1) this.welle = 0; else boe = Math.sin(w * Math.PI) ** 2 * this.wellenRichtung; }
     const ziel = Math.sin(t * 0.62) * (0.012 + s * 0.05) + Math.sin(t * 1.07 + 1) * s * 0.022 + boe * 0.17 * s; this.roll = ziel * ruhig;
@@ -379,7 +385,7 @@ export default class Verkauf extends Szene {
   }
   private insRutschen(s: Stueck) {
     const g = this.vorn; const wi = g ? g.kunde.zettel.findIndex((p, j) => p.ware === s.ware && g.hat[j] > 0) : -1; if (g && wi >= 0) { g.hat[wi]--; this.zettel.erledigt(wi, g.hat[wi] / g.kunde.zettel[wi].stueck); }
-    s.ab?.(); s.ort = 'rutscht'; s.fach = -1; s.vx = -this.wellenRichtung * 0.12; s.fall = 0; this.federnAuf(s); s.o.position.y = TRESEN + 0.05; this.welt.ton.spiel('passtNicht', { tonhoehe: 1.3 }); this.hinweis('Festhalten! Ware auffangen'); this.musse = -1.5;
+    s.ab?.(); s.ort = 'rutscht'; s.fach = -1; s.vx = -this.wellenRichtung * 0.12; s.fall = 0; this.federnAuf(s); s.o.position.y = TRESEN + 0.05; this.welt.ton.spiel('passtNicht', { tonhoehe: 1.3 }); this.hinweis('[klick] Auffangen!', s.o, 0.05, 6);
     s.ab = this.welt.eingabe.greifbar({ objekt: s.o, cursor: 'greifen', aktiv: () => s.ort === 'rutscht', start: () => { this.fangen(s, true); }, zug: () => this.zurHand(s), ende: () => this.loslassen(s) });
   }
   private fangen(s: Stueck, hand = false) { s.ab?.(); s.ab = null; this.federnAuf(s); this.hinweis(null); this.welt.ton.spiel('greifen', { tonhoehe: 1.3 }); this.vorn?.figur?.geste('nicken'); s.ort = 'hand'; if (!hand) this.legen(s); }

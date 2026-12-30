@@ -3,6 +3,7 @@ import { GRUND, Mischpult, alsPuffer } from './mischpult';
 import { rendern, type Auftrag } from './rendern';
 import type { Gerendert, StueckName } from './stuecke';
 import { UMGEBUNGEN, type Schicht } from './umgebungen';
+import { bytes } from '../kern/bytes';
 import Werker from './werker?worker&inline';
 
 export type Klang = 'klick' | 'papier' | 'reissen' | 'stempel' | 'kasse' | 'rolladenAuf' | 'rolladenZu' | 'horn' | 'mikro' | 'greifen' | 'ablegen' | 'einrasten' | 'passtNicht' | 'muenze' | 'ladenglocke' | 'draht' | 'waage' | 'schritt' | 'linie' | 'stift' | 'feuerzeug' | 'streichen' | 'wuerfelbecher';
@@ -13,10 +14,6 @@ export type Stueck = 'keins' | 'titel' | 'alleinunterhalter' | 'karte' | 'vater'
 const AUFNAHMEN = Object.fromEntries(Object.entries(import.meta.glob('./aufnahmen/*.{mp3,m4a,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map(([p, u]) => [p.replace(/^.*\/|\.\w+$/g, ''), u]));
 /** „Nummer zehn, zum Einkauf bitte!“ → nummer-zehn-zum-einkauf-bitte */
 export const schluessel = (text: string) => text.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-async function bytes(url: string): Promise<ArrayBuffer> {
-  if (!url.startsWith('data:')) return (await fetch(url)).arrayBuffer();
-  const s = atob(url.slice(url.indexOf(',') + 1)), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b.buffer; // fetch(data:) ist auf file:// nicht überall erlaubt
-}
 const HALL: Record<StueckName, number> = { titel: 0.22, alleinunterhalter: 0.1, karte: 0.14, vater: 0.26, abschied: 0.24, abendbrot: 0.16 };
 
 export class Ton {
@@ -25,7 +22,7 @@ export class Ton {
   private puffer = new Map<string, Promise<{ g: Gerendert; b: AudioBuffer }>>(); private klaenge = new Map<string, AudioBuffer>(); private silben = new Map<string, AudioBuffer>();
   private wUmgebung: Umgebung = 'stille'; private wMusik: Stueck = 'keins'; private umgNr = 0; private musNr = 0;
   private lagen: { g: GainNode; q: AudioBufferSourceNode[] } | null = null; private stueck: ReturnType<Mischpult['musikstueck']> | null = null; private naechste: { e: (typeof UMGEBUNGEN)['kai']['ereignisse'][number]; t: number }[] = [];
-  private zuletzt = new Map<string, number>(); private letzteArt = new Map<string, number>(); private alter = 0; private angehalten = false; private ansage: Promise<void> = Promise.resolve(); private ansagen = 0; private wartende: { rest: number; ok(): void }[] = []; private uhr = 0;
+  private zuletzt = new Map<string, number>(); private letzteArt = new Map<string, number>(); private alter = 0; private angehalten = false; private ansage: Promise<void> = Promise.resolve(); private ansagen = 0; private wartende: { rest: number; ok(): void }[] = []; private uhr = 0; private ansageNr = 0; private sprecher: AudioBufferSourceNode | null = null;
 
   constructor(private e: () => { ton: number; musik: number }) {
     try { this.werker = new Werker(); this.werker.onmessage = (m) => { const o = this.offen.get(m.data.id); if (!o) return; this.offen.delete(m.data.id); o.ok(m.data.e ?? rendern(o.a)); }; this.werker.onerror = () => this.ohneWerker(); } catch { this.werker = null; }
@@ -100,15 +97,21 @@ export class Ton {
   /** Rechnet ein Stück oder eine Umgebung vor, damit der nächste Szenenwechsel ohne Wartezeit klingt */
   vorbereiten(o: { musik?: Stueck; umgebung?: Umgebung }) { if (o.musik && o.musik !== 'keins') void this.hole({ art: 'stueck', name: o.musik }, 5); if (o.umgebung) for (const [n] of UMGEBUNGEN[o.umgebung].schichten) void this.hole({ art: 'schicht', name: n }, 5); }
   /** Bordlautsprecher: verzerrte, unverständliche Stimme im Rhythmus des Textes (Untertitel zeigt die UI). Mehrere Durchsagen reihen sich. */
-  durchsage(text: string, name = schluessel(text)): Promise<void> { return (this.ansage = this.ansage.then(() => this.sprichAn(text, name)).catch(() => {})); }
-  private async sprichAn(text: string, name: string) {
+  durchsage(text: string, name = schluessel(text)): Promise<void> {
+    const nr = this.ansageNr, nie = new Promise<void>(() => {});
+    return (this.ansage = this.ansage.then(() => (nr === this.ansageNr ? this.sprichAn(text, name, nr) : undefined)).catch(() => {}).then(() => (nr === this.ansageNr ? undefined : nie)));
+  }
+  /** Abbruch (Kapitelwechsel, zurück an Land): laufende und wartende Durchsagen verstummen, ihre Promises bleiben offen */
+  schweig() { this.ansageNr++; this.ansage = Promise.resolve(); this.wartende = []; this.ansagen = 0; try { this.sprecher?.stop(); } catch { /* lief schon aus */ } this.sprecher = null; }
+  private async sprichAn(text: string, name: string, nr: number) {
     if (!this.ctx) { await new Promise((ok) => setTimeout(ok, 900 + text.length * 72)); return; }
     let b: AudioBuffer | null = null; const auf = AUFNAHMEN[name] ?? AUFNAHMEN[Object.keys(AUFNAHMEN).filter((k) => name.startsWith(k + '-')).sort((x, y) => y.length - x.length)[0]];
     if (auf) try { b = await this.ctx.decodeAudioData(await bytes(auf)); } catch { console.warn('Aufnahme nicht lesbar:', name); }
     b ??= (await this.hole({ art: 'durchsage', text }, 0)).b;
+    if (nr !== this.ansageNr) return;
     this.ansagen++; this.regeln(0.08);
-    await new Promise<void>((ok) => { const w = { rest: b.duration + 0.6, ok: () => { this.wartende = this.wartende.filter((x) => x !== w); ok(); } }; this.wartende.push(w); this.pult.trichter(b, this.ctx!.currentTime + 0.03).onended = w.ok; });
-    this.ansagen--;
+    await new Promise<void>((ok) => { const w = { rest: b.duration + 0.6, ok: () => { this.wartende = this.wartende.filter((x) => x !== w); ok(); } }; this.wartende.push(w); (this.sprecher = this.pult.trichter(b, this.ctx!.currentTime + 0.03)).onended = w.ok; });
+    if (nr === this.ansageNr) this.ansagen--;
   }
   /** Stimmen altern mit: vor jedem Kapitel setzen */
   jahr(j: number) { this.alter = Math.max(0, Math.min(1, (j - 1976) / 23)); }

@@ -9,7 +9,7 @@ export type TitelWahl = 'neu' | 'weiter' | 'akte' | 'einstellungen';
 export class Titel {
   constructor(private welt: Welt) { welt.ui.verbinde(welt); }
   async zeigen(o: { kannWeiter: boolean }): Promise<TitelWahl> {
-    const ui = this.welt.ui, ruhig = ui.ruhig; await document.fonts.load('100px Caprasimo');
+    const ui = this.welt.ui, ruhig = ui.ruhig; await ui.schriften();
     const schicht = el('div', 'schicht titelbild');
     const zeichen = el('h1', 'schriftzug'); zeichen.setAttribute('aria-label', 'Butter ohne Land'); zeichen.innerHTML = satz(); schicht.append(zeichen);
     const unter = el('p', 'titel-zeile', 'Butterfahrten in der Lübecker Bucht, 1976 bis 1999'); schicht.append(unter);
@@ -37,7 +37,12 @@ export class Titel {
       knoepfe.forEach((k, i) => void bew.warte(0.75 + i * 0.09).then(() => bew.tween(0.5, (t) => { k.style.translate = `0 ${(1 - t) * 60}vh`; }, K.federnd)).then(() => { k.style.translate = ''; }));
     }
     const wahl = await new Promise<number>((ok) => {
-      knoepfe.forEach((k, i) => k.addEventListener('click', () => ok(i), { once: true }));
+      // Ein angefangener Spielstand geht nicht mit einem Klick verloren: Die Karte fragt einmal nach
+      let gefragt = !o.kannWeiter;
+      knoepfe.forEach((k, i) => k.addEventListener('click', () => {
+        if (karten[i][0] === 'neu' && !gefragt) { gefragt = true; k.querySelector('.fk-name')!.textContent = 'Von vorn? Ja'; k.setAttribute('aria-label', 'Von vorn anfangen und den Spielstand löschen? Noch einmal drücken'); ui.klang('papier'); return; }
+        ok(i);
+      }));
       reihe.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code]; if (!d) return; e.preventDefault(); knoepfe[(knoepfe.indexOf(document.activeElement as HTMLButtonElement) + d + knoepfe.length) % knoepfe.length].focus(); });
     });
     // Zange: Loch in die Karte, dann räumt das Papier das Bild

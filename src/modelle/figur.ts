@@ -145,7 +145,7 @@ export class Figur {
     // Knochen
     const w = (n: Knochen, x: number, y: number, z: number, e?: Knochen) => { const b = (this.k[n] = new Bone()); b.name = n; const p = e ? weltRuhe[e] : new Vector3(); b.position.set(x - p.x, y - p.y, z - p.z); this.ruhe[n] = b.position.clone(); weltRuhe[n] = new Vector3(x, y, z); if (e) this.k[e].add(b); };
     const weltRuhe = {} as Record<Knochen, Vector3>;
-    w('becken', 0, 0.62, 0); w('saum', 0, 0.7, 0, 'becken'); w('brust', 0, 0.82, 0, 'becken'); w('beule', -0.1 * br, 0.86, 0.19 * br, 'brust'); w('kopf', 0, HALS, 0, 'brust');
+    w('becken', 0, 0.62, 0); w('saum', 0, 0.7, 0, 'becken'); w('brust', 0, 0.82, 0, 'becken'); w('beule', -0.1 * br, 0.97, 0.19 * br, 'brust'); w('kopf', 0, HALS, 0, 'brust');
     const auge = new Vector3(spec.augenabstand ?? 0.075, 0.262, 0); auge.z = gesichtZ(auge.x, auge.y) + 0.002;
     const brau = new Vector3(auge.x + 0.004, 0.318, 0); brau.z = gesichtZ(brau.x, brau.y) + 0.004;
     for (const [s, q] of [[1, 'L'], [-1, 'R']] as const) {
@@ -156,7 +156,7 @@ export class Figur {
     // Teile
     const g: Guss = { pos: [], nor: [], far: [], far2: [], sto: [], si: [], sw: [], idx: [] };
     const fest = (b: Knochen) => () => [[NR[b], 1]] as Gewicht;
-    const bl = this.ruhe.beule; const bx = bl.x, by = 0.86;
+    const bl = this.ruhe.beule; const bx = bl.x, by = 0.97;
     const koerper = (v: Vector3): Gewicht => {
       const o = stufe(0.66, 0.98, v.y), u = 1 - stufe(0.42, 0.72, v.y);
       const beu = v.z > 0 ? 0.95 * Math.exp(-Math.pow(Math.hypot((v.x - bx) / 0.09, (v.y - by) / 0.075), 6)) : 0;

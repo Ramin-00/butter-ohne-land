@@ -73,7 +73,7 @@ export const QUELLEN: Quelle[] = [
     grenze: 'Die Zahlen stammen großenteils vom Einzelhandel.' },
   { id: 'Q-N-PR-02', titel: '„Butter-Kanzler“, 17/1977', urheber: 'Der Spiegel', datum: '1977-04-17', url: 'https://www.spiegel.de/politik/butter-kanzler-a-723ee247-0002-0001-0000-000040915905', status: 'V',
     belegt: 'Bundeskanzler Schmidt verteidigt die Fahrten im Kabinett, auch mit Blick auf Rentner.' },
-  { id: 'Q-N-PR-08', titel: '„Butterfahrten: Steifer Wind von vorn“, Nr. 17/1977', urheber: 'Die Zeit', datum: '1977-04-15', url: 'https://www.zeit.de/1977/17/steifer-wind-von-vorn', status: 'V',
+  { id: 'Q-N-PR-08', titel: '„Butterfahrten: Steifer Wind von vorn“, Nr. 17/1977', urheber: 'Die Zeit', datum: '1977-04-22', url: 'https://www.zeit.de/1977/17/steifer-wind-von-vorn', status: 'V',
     belegt: 'Vor der Kürzung waren zwei Kilo Butter und drei Kilo Käse, Wurst und Ähnliches üblich; das Gutachten der Reeder rechnet den Schaden klein.',
     grenze: 'Im Text der Verordnung haben wir die Zwei-Kilo-Grenze nicht gefunden.' },
   { id: 'Q-PRESSE-02', titel: '„Alles wieder in Butter an Nord- und Ostsee“, Nr. 9/1978', urheber: 'Die Zeit', datum: '1978-02-24', url: 'https://www.zeit.de/1978/09/alles-wieder-in-butter-an-nord-und-ostsee', status: 'V',

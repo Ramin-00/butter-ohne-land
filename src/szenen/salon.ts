@@ -30,7 +30,7 @@ export default class Salon extends SprechSzeneBasis implements SalonBild {
     this.orte = { draussen: { p: [-6.2, 0, 0.9] }, bank: { p: [0.42, 0, BANK_Z], dreh: 0, sitzt: true } };
     for (const [k, x] of Object.entries({ kaethe: 0.4, elf: -0.4, l1: -3.35, l2: -2.58, links: -1.82, rechts: 1.86, r1: 2.62, r2: 3.38 })) this.orte[k] = { p: [x, 0, BANK_Z], dreh: 0, sitzt: true };
     this.orte.warten0 = { p: [-1.7, 0, 0.6], dreh: 24 }; this.orte.warten1 = { p: [-0.95, 0, 0.8], dreh: 12 }; this.orte.warten2 = { p: [-2.45, 0, 0.4], dreh: 34 };
-    this.ausschnitte = { ganz: { p: [0.1, 1.72, 5.1], z: [0, 0.98, -2], fov: 40 }, kaethe: { p: [0.35, 1.38, 0.55], z: [0.1, 1.06, -2.5], fov: 34 }, tisch: { p: [0, 1.6, -0.3], z: [0, 0.98, -1.95], fov: 43 }, tanz: { p: [-0.5, 1.7, 5], z: [0.1, 0.98, -1.4], fov: 41 } };
+    this.ausschnitte = { ganz: { p: [0.1, 1.72, 5.1], z: [0, 0.98, -2], fov: 40 }, kaethe: { p: [0.35, 1.38, 0.55], z: [0.1, 1.06, -2.5], fov: 34 }, tisch: { p: [0, 1.6, -0.3], z: [0, 0.98, -1.95], fov: 43 }, tanzk: { p: [0.75, 1.5, 3.75], z: [0.12, 0.98, -2.2], fov: 35 }, tanz: { p: [-0.5, 1.7, 5], z: [0.1, 0.98, -1.4], fov: 41 } };
     for (const [w, o] of [['kaethe_1996', 'kaethe'], ['gast_05', 'l1'], ['gast_02', 'l2'], ['gast_07', 'r1'], ['gast_10', 'r2']]) this.stelle(w, o);
     this.schnitt('ganz');
   }
@@ -63,7 +63,7 @@ export default class Salon extends SprechSzeneBasis implements SalonBild {
     for (const x of [-2.05, 2.1]) { const v = netz(new LatheGeometry([[0.001, 0], [0.035, 0], [0.045, 0.05], [0.02, 0.1], [0.026, 0.13]].map(([a, b]) => new Vector2(a, b)), 12), tinte(1)); v.position.set(x, 0.75, -1.62); f.push(v); for (let i = 0; i < 3; i++) { const n = netz(new SphereGeometry(0.03, 8, 6), i % 2 ? tinte(0) : rot); n.position.set(x + (i - 1) * 0.045, 0.94 + (i % 2) * 0.04, -1.62); f.push(n, kasten(0.006, 0.1, 0.006, tinte(1), x + (i - 1) * 0.025, 0.86, -1.62)); } }
     // Orgel des Alleinunterhalters
     const o = new Group(); o.add(kasten(1.15, 0.62, 0.42, tinte(0.95), 0, 0.12, 0, { linie: 0.25 }), kasten(1.2, 0.05, 0.62, tinte(1), 0, 0.74, 0.04, { linie: 0.4 }), kasten(1.08, 0.035, 0.17, tinte(0), 0, 0.79, 0.22, { linie: 0.5 }), kasten(1.08, 0.12, 0.17, tinte(1, 0, 0.6), 0, 0.79, 0.04, { linie: 0.6 }), kasten(1.08, 0.03, 0.15, tinte(0), 0, 0.91, 0.05, { linie: 0.55 }), kasten(1.2, 0.36, 0.05, tinte(0, 0, 1), 0, 0.79, -0.16, { linie: 0.7 })); for (let i = 0; i < 24; i++) for (const [y, zz] of [[0.825, 0.2], [0.94, 0.04]]) if (i % 7 !== 2 && i % 7 !== 6) o.add(kasten(0.02, 0.014, 0.085, tinte(1), -0.5 + i * 0.0435, y, zz)); for (let i = 0; i < 9; i++) o.add(kasten(0.035, 0.02, 0.012, tinte(i % 3 ? 0 : 0.1, 0, i % 3 ? 0 : 1), -0.4 + i * 0.1, 0.84, 0.13));
-    const blatt = kasten(0.42, 0.28, 0.012, tinte(0), 0, 1.0, -0.16, { linie: 0.3 }); o.add(blatt); for (let i = 0; i < 5; i++) o.add(kasten(0.34, 0.006, 0.002, tinte(1), 0, 1.04 + i * 0.045, -0.152)); for (const q of [-1, 1]) { const box = new Group(); box.add(kasten(0.4, 0.72, 0.3, tinte(1), 0, 0, 0, { linie: 0.6 })); for (const y of [0.2, 0.52]) { const m = netz(new CylinderGeometry(0.13, 0.13, 0.02, 18).rotateX(Math.PI / 2), tinte(0.1)); m.position.set(0, y, q * -0.155); box.add(m); } box.position.set(q * 0.88, 0, -0.1); o.add(box); }
+    const blatt = kasten(0.42, 0.28, 0.012, tinte(0), 0, 1.0, -0.16, { linie: 0.3 }); o.add(blatt); for (let i = 0; i < 5; i++) o.add(kasten(0.34, 0.006, 0.002, tinte(1), 0, 1.04 + i * 0.045, -0.152)); for (const q of [-1, 1]) { const box = new Group(); box.add(kasten(0.4, 0.72, 0.3, tinte(0), 0, 0, 0, { linie: 0.4 })); for (const y of [0.2, 0.52]) { const m = netz(new CylinderGeometry(0.13, 0.13, 0.02, 18).rotateX(Math.PI / 2), tinte(1)); m.position.set(0, y, q * -0.155); box.add(m); } box.position.set(q * 0.88, 0, -0.1); o.add(box); }
     const schild = new Mesh(new PlaneGeometry(1.06, 0.34), tintenMaterial({ farbe: tinte(1, 1, 1), linie: 0.75, karte: leinwand(640, 200, (g) => { g.fillStyle = platte(0, 0, 1); g.fillRect(0, 0, 640, 200); g.globalCompositeOperation = 'source-over'; g.fillStyle = platte(0); g.font = '74px Caprasimo'; g.textAlign = 'center'; g.fillText('Musik & Tanz', 320, 124); }) })); schild.position.set(0, 0.42, -0.215); schild.rotation.y = Math.PI; o.add(schild);
     o.position.set(3.15, 0, -0.15); o.rotation.y = Math.PI - 0.62; o.updateMatrixWorld(true); s.add(o); const og = o.clone(); void og; for (const c of [...o.children]) if (c !== schild) { c.removeFromParent(); const h = new Group(); h.position.copy(o.position); h.rotation.copy(o.rotation); h.add(c); f.push(h); }
     this.spieler = neueFigur('gast_09'); this.spieler.objekt.position.set(3.15 + Math.sin(Math.PI - 0.62) * 0.58, 0, -0.15 + Math.cos(Math.PI - 0.62) * 0.58); this.spieler.objekt.rotation.y = -0.62; s.add(this.spieler.objekt);
@@ -88,7 +88,7 @@ export default class Salon extends SprechSzeneBasis implements SalonBild {
   protected ruf(wer: string) { this.stelle(wer, 'warten1'); }
   private nah = '';
   private async rahmen(n: string, sek = 1.6) { if (this.nah !== n) { this.nah = n; await this.blick(n, sek); } }
-  async sag(wer: string, text: string, o: { dauer?: number; geste?: string; blick?: string } = {}) { void this.rahmen(this.tanzt ? 'kaethe' : 'kaethe', 1.6); await super.sag(wer, text, o); }
+  async sag(wer: string, text: string, o: { dauer?: number; geste?: string; blick?: string } = {}) { void this.rahmen(this.tanzt ? 'tanzk' : 'kaethe', this.tanzt ? 3 : 1.6); await super.sag(wer, text, o); }
 
   // ───────── Plätze ─────────
   async plaetze(leute: string[]): Promise<{ nebenKaethe: string }> {
@@ -129,8 +129,8 @@ export default class Salon extends SprechSzeneBasis implements SalonBild {
 
   // ───────── Tanz ─────────
   tanz(an: boolean) {
-    this.tanzt = an; this.fleckenAn.ziel = an ? 1 : 0.35; if (!an) { for (const p of this.paare) this.szene.remove(p.a.objekt, p.b.objekt); this.paare = []; return; } if (this.paare.length) return;
-    [['gast_03', 'gast_08'], ['gast_04', 'gast_11'], ['gast_01', 'gast_12']].forEach(([a, b], i) => { const p = { a: neueFigur(a), b: neueFigur(b), mitte: V([-2.7, 2.15, -4][i], 0, [0.35, -0.55, -0.55][i]), phase: i * 2.1, tempo: 0.85 + i * 0.12 }; this.szene.add(p.a.objekt, p.b.objekt); this.paare.push(p); });
+    this.tanzt = an; this.fleckenAn.ziel = an ? 1 : 0.35; if (!an) { for (const p of this.paare) this.szene.remove(p.a.objekt, p.b.objekt); this.paare = []; return; } if (this.paare.length) return; void this.rahmen('tanzk', 3.2); // zurücktreten: Die Tanzenden brauchen Platz im Bild
+    [['gast_03', 'gast_08'], ['gast_04', 'gast_11'], ['gast_01', 'gast_12']].forEach(([a, b], i) => { const p = { a: neueFigur(a), b: neueFigur(b), mitte: V([-1.5, 1.95, -3.5][i], 0, [-0.35, -0.7, -0.75][i]), phase: i * 2.1, tempo: 0.85 + i * 0.12 }; this.szene.add(p.a.objekt, p.b.objekt); this.paare.push(p); });
   }
   private arme(f: FigurArt, l: [number, number], r: [number, number]) { const a = f.objekt.getObjectByName('armL'), b = f.objekt.getObjectByName('armR'); a?.rotation.set(l[0], 0, l[1]); b?.rotation.set(r[0], 0, r[1]); }
 

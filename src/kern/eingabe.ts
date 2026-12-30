@@ -30,17 +30,19 @@ export class Eingabe {
   private freiKlick: (() => void)[] = [];
   private letzterPunkt = new Vector3();
   gesperrt = false;
+  private finger = -1;
 
   constructor(private canvas: HTMLCanvasElement) {
     const pos = (e: PointerEvent) => { this.px.set(e.clientX, e.clientY); this.ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); };
     canvas.addEventListener('pointerdown', (e) => {
-      if (this.gesperrt || e.button !== 0) return;
-      pos(e); this.gedrueckt = true; this.start.copy(this.px); canvas.setPointerCapture(e.pointerId);
+      if (this.gesperrt || e.button !== 0 || this.gedrueckt) return; // ein zweiter Finger stört den ersten nicht
+      this.finger = e.pointerId; pos(e); this.gedrueckt = true; this.start.copy(this.px); try { canvas.setPointerCapture(e.pointerId); } catch { /* Zeiger schon wieder weg */ }
       const t = this.treffer(); if (t) { this.letzterPunkt.copy(t.punkt); if (t.g.zug || t.g.start) { if (t.g.start?.(t.punkt) !== false) this.gezogen = t.g; } }
       this.zeiger();
     });
-    canvas.addEventListener('pointermove', (e) => { pos(e); });
+    canvas.addEventListener('pointermove', (e) => { if (!this.gedrueckt || e.pointerId === this.finger) pos(e); });
     const hoch = (e: PointerEvent) => {
+      if (this.gedrueckt && e.pointerId !== this.finger) return;
       pos(e); if (!this.gedrueckt) return; this.gedrueckt = false;
       const kurz = this.px.distanceTo(this.start) < 8;
       const gz = this.gezogen; this.gezogen = null; gz?.ende?.(this);
@@ -48,6 +50,8 @@ export class Eingabe {
       this.zeiger();
     };
     canvas.addEventListener('pointerup', hoch); canvas.addEventListener('pointercancel', hoch);
+    // Fenster verliert den Fokus: nichts an der Maus kleben lassen
+    addEventListener('blur', () => { if (!this.gedrueckt) return; this.gedrueckt = false; const gz = this.gezogen; this.gezogen = null; gz?.ende?.(this); this.zeiger(); });
     addEventListener('keydown', (e) => { if (e.repeat || this.gesperrt) return; this.hoerer.slice().forEach((h) => h(e.code, e)); });
   }
   /** meldet ein Objekt an, Rückgabe = abmelden */

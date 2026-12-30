@@ -106,8 +106,9 @@ export const SILHOUETTE: Record<WarenId, Z> = {
 };
 /** Boden eines offenen Fachs: Butterfläche, Silhouette, Menge */
 export function fachDruck(ware: WarenId, menge: string, stueck: number, b: number, t: number) {
-  const m = 1100, g = leinwand(Math.round(b * m), Math.round(t * m), GELB), w = g.canvas.width, h = g.canvas.height; const zeile = Math.min(h * 0.36, 66), platz = h - zeile * 1.3; const n = Math.min(stueck, 3), s = Math.min((w / (1 + (n - 1) * 0.55)) * 0.46, platz * 0.46);
+  const m = 1100, g = leinwand(Math.round(b * m), Math.round(t * m), GELB), w = g.canvas.width, h = g.canvas.height; const zeile = Math.min(h * 0.35, 64), platz = h - zeile * 1.55; // unten bleibt Luft: Vom Tresen aus verdeckt die Fachkante den Rand
+   const n = Math.min(stueck, 3), s = Math.min((w / (1 + (n - 1) * 0.55)) * 0.46, platz * 0.46);
   for (let i = 0; i < n; i++) { g.save(); g.translate(w / 2 + (i - (n - 1) / 2) * s * 1.1, platz * 0.53); g.scale(s, s); g.fillStyle = PETROL; g.strokeStyle = GELB; g.lineWidth = 0.075; if (n > 1) { g.save(); g.lineWidth = 0.16; g.restore(); } SILHOUETTE[ware](g); g.restore(); }
-  g.fillStyle = PETROL; g.textAlign = 'center'; g.textBaseline = 'middle'; let gr = zeile; do { g.font = `700 ${gr}px "${SCHRIFT.text}"`; gr -= 1; } while (g.measureText(menge).width > w * 0.84 && gr > 12); g.fillText(menge, w / 2, h - zeile * 0.74);
+  g.fillStyle = PETROL; g.textAlign = 'center'; g.textBaseline = 'middle'; let gr = zeile; do { g.font = `700 ${gr}px "${SCHRIFT.text}"`; gr -= 1; } while (g.measureText(menge).width > w * 0.84 && gr > 12); g.fillText(menge, w / 2, h - zeile * 1.06);
   return alsTextur(g);
 }

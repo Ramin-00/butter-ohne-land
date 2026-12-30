@@ -45,11 +45,12 @@ export async function dokumentZeigen(ui: Ui, o: DokumentAngaben) {
   if (o.quelle) { const q = el('p', 'dok-quelle', herkunft(o.quelle)); q.style.clipPath = umriss({ b: 400, h: 28, saat: 8 }); halt.append(q); }
   halt.append(el('i', 'weiter-zeichen dok-weiter')); ui.wurzel.append(schicht);
   // Reicht die Höhe nicht, wird das Blatt verkleinert statt gescrollt
-  const passt = Math.min(1.25, (innerHeight - 92) / halt.offsetHeight, (innerWidth - 80) / halt.offsetWidth); const dreh = { urteil: -1.6, verordnung: 0.7, zeitung: -2.4, radio: 0, brief: 1.8 }[o.art];
+  const messen = () => Math.min(1.25, (innerHeight - 92) / halt.offsetHeight, (innerWidth - 80) / halt.offsetWidth); let passt = messen(); const dreh = { urteil: -1.6, verordnung: 0.7, zeitung: -2.4, radio: 0, brief: 1.8 }[o.art];
 
   let eilig = false; let los!: () => void; const klick = new Promise<void>((ok) => { los = ok; }); let fertig = false;
   const frei = ui.sperre({ weiter: () => { if (fertig) los(); else eilig = true; } });
   ui.klang('papier'); const lage = (t: number) => { halt.style.transform = `translate(${(1 - t) * 30}px,${(1 - t) * 105}vh) rotate(${dreh + (1 - t) * 9}deg) scale(${passt})`; raster.style.clipPath = `inset(${(1 - t) * 100}% 0 0 0)`; };
+  const neuMessen = () => { if (!schicht.isConnected) { removeEventListener('resize', neuMessen); return; } passt = messen(); lage(1); }; addEventListener('resize', neuMessen);
   await ui.bew.tween(ruhig ? 0.01 : 0.55, lage, K.raus);
   if (stempel) {
     if (!eilig) await ui.bew.warte(0.75); const s = stempel; s.classList.add('da'); ui.klang('stempel');
@@ -63,7 +64,7 @@ export async function dokumentZeigen(ui: Ui, o: DokumentAngaben) {
   }
   if (!eilig && !stempel && !zeiger) await ui.bew.warte(0.35);
   fertig = true; schicht.classList.add('fertig'); await klick; frei(); ui.klang('papier', 0.6);
-  await ui.bew.tween(ruhig ? 0.01 : 0.34, (t) => { halt.style.transform = `translate(${-t * 40}px,${-t * 110}vh) rotate(${dreh - t * 8}deg) scale(${passt})`; raster.style.clipPath = `inset(0 0 ${t * 100}% 0)`; }, K.rein); schicht.remove();
+  await ui.bew.tween(ruhig ? 0.01 : 0.34, (t) => { halt.style.transform = `translate(${-t * 40}px,${-t * 110}vh) rotate(${dreh - t * 8}deg) scale(${passt})`; raster.style.clipPath = `inset(0 0 ${t * 100}% 0)`; }, K.rein); schicht.remove(); removeEventListener('resize', neuMessen);
 }
 
 export async function bonDrucken(ui: Ui, kopf: string, posten: BonPosten[], fuss?: string) {

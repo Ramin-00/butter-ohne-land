@@ -12,8 +12,8 @@ const B = 0.86, T = 0.56, MX = 0, MZ = 0.165, R = 0.33; // Zettel und Mittelpunk
  * Verbrauchte Stunden werden schraffiert, die gestrichelte Hand zeigt, wann man zu Hause wäre.
  */
 export class Schattenuhr {
-  readonly gruppe = new Group(); readonly schein = new Group();
-  private mat: ShaderMaterial; private tex: Texture[] = []; private f = new Feder(0, 0, 120, 15); private h = new Feder(0, 0, 90, 14); private schluss: Mesh; private schlussF = new Feder(0, 0, 420, 22); private scheinF = new Feder(0, 0, 130, 15); private wackel = new Feder(0, 0, 300, 9);
+  readonly gruppe = new Group(); readonly schein = new Group(); /** linke Kante, Ziel des Hinweispfeils */ readonly scheinRand = new Group();
+  private locken = 0; private mat: ShaderMaterial; private tex: Texture[] = []; private f = new Feder(0, 0, 120, 15); private h = new Feder(0, 0, 90, 14); private schluss: Mesh; private schlussF = new Feder(0, 0, 420, 22); private scheinF = new Feder(0, 0, 130, 15); private wackel = new Feder(0, 0, 300, 9);
   readonly spanne: number;
   constructor(readonly budget: number, abfahrt: number) {
     this.spanne = Math.ceil(budget + 0.6); const m = 1400, g = leinwand(B * m, T * m); g.setTransform(m, 0, 0, m, (B / 2) * m, (T / 2) * m);
@@ -39,13 +39,15 @@ export class Schattenuhr {
     this.gruppe.add(new Bau().rohr(0.013, 0.013, 0.085, MX, 0.004, MZ, D, 6).rohr(0.0128, 0.004, 0.026, MX, 0.089, MZ, W, 6).rohr(0.004, 0.001, 0.009, MX, 0.115, MZ, D, 6).rohr(0.024, 0.021, 0.010, MX, 0.004, MZ, W, 16).mesh(0.8));
     const s = leinwand(700, 200); s.strokeStyle = s.fillStyle = ROT; s.lineWidth = 12; s.strokeRect(12, 12, 676, 176); s.font = `700 78px "${SCHRIFT.amt}"`; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillText('Der Tag ist um', 350, 106); const st = alsTextur(s); this.tex.push(st); this.schluss = abzug(st, 0.46, 0.131, 0.15); this.schluss.position.set(0.02, 0.009, 0.04); this.schluss.rotation.y = 0.14; this.gruppe.add(this.schluss);
     // Fahrschein zum Ablegen, schiebt sich unter dem Zettel hervor
-    const f = leinwand(720, 240, PETROL); f.fillStyle = PAPIER; for (let i = 0; i < 12; i++) for (const x of [0, 720]) { f.beginPath(); f.arc(x, 10 + i * 20, 6, 0, 7); f.fill(); } f.strokeStyle = PAPIER; f.lineWidth = 4; f.strokeRect(26, 18, 668, 204); f.font = `400 104px "${SCHRIFT.titel}"`; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('Ablegen', 360, 122); const ft = alsTextur(f); this.tex.push(ft);
-    this.schein.add(new Mesh(new PlaneGeometry(0.44, 0.147).rotateX(-Math.PI / 2), tintenMaterial({ karte: ft, linie: 0.6, leuchtet: true, farbe: tinte(1, 1, 1) }))); this.gruppe.add(this.schein);
+    const f = leinwand(720, 240, PAPIER); f.fillStyle = PETROL; for (let i = 0; i < 12; i++) for (const x of [0, 720]) { f.beginPath(); f.arc(x, 10 + i * 20, 6, 0, 7); f.fill(); } f.strokeStyle = PETROL; f.lineWidth = 6; f.strokeRect(26, 18, 668, 204); f.font = `400 104px "${SCHRIFT.titel}"`; f.textAlign = 'center'; f.textBaseline = 'middle'; f.fillText('Ablegen', 360, 122); const ft = alsTextur(f); this.tex.push(ft);
+    this.schein.add(new Mesh(new PlaneGeometry(0.44, 0.147).rotateX(-Math.PI / 2), tintenMaterial({ karte: ft, linie: 0.6, leuchtet: true, farbe: tinte(1, 1, 1) }))); this.gruppe.add(this.schein); this.scheinRand.position.set(-0.235, 0, 0); this.schein.add(this.scheinRand);
     this.tick(0);
   }
   /** Stunden seit Abfahrt, geschätzte Heimkehr, Zeit verbraucht?, bereit zum Ablegen? */
   setze(zeit: number, heim: number, leer: boolean, bereit: boolean) { const k = Math.PI / this.spanne; this.f.ziel = Math.min(zeit, this.spanne) * k; this.h.ziel = Math.min(heim, this.spanne) * k; this.mat.uniforms.uZeig.value = bereit ? 0 : 1; if (leer && this.schlussF.ziel === 0) this.wackel.stoss(1.2); this.schlussF.ziel = leer ? 1 : 0; this.scheinF.ziel = bereit ? 1 : 0; }
   get scheinDa() { return this.scheinF.ziel > 0.5; }
-  tick(dt: number) { this.mat.uniforms.uW.value = this.f.tick(dt); this.mat.uniforms.uH.value = this.h.tick(dt); const s = this.schlussF.tick(dt); this.schluss.visible = s > 0.35; this.schluss.scale.setScalar(1 + (1 - Math.min(1, s)) * 0.8); this.gruppe.rotation.y = -0.035 + this.wackel.tick(dt) * 0.05; const v = this.scheinF.tick(dt); this.schein.visible = v > 0.02; this.schein.position.set(0.12, 0.002, T / 2 - 0.085 + v * 0.155); this.schein.rotation.y = 0.03 * v; }
+  tick(dt: number) { this.mat.uniforms.uW.value = this.f.tick(dt); this.mat.uniforms.uH.value = this.h.tick(dt); const s = this.schlussF.tick(dt); this.schluss.visible = s > 0.35; this.schluss.scale.setScalar(1 + (1 - Math.min(1, s)) * 0.8); this.gruppe.rotation.y = -0.035 + this.wackel.tick(dt) * 0.05; const v = this.scheinF.tick(dt); this.schein.visible = v > 0.02; this.schein.position.set(0.12, 0.002, T / 2 - 0.085 + v * 0.155); this.schein.rotation.y = 0.03 * v;
+    // Liegt der Schein eine Weile unbeachtet, ruckt er kurz
+    this.locken = this.scheinDa ? this.locken + dt : 0; if (this.locken > 2.6) { this.locken = 0; this.scheinF.stoss(2.4); } }
   entsorgen() { this.tex.forEach((t) => t.dispose()); this.mat.dispose(); }
 }

@@ -16,9 +16,11 @@ export class Stift {
   spitze: P; richtung = 0;
   /** Index, an dem Rødby angelaufen wurde */ hafen: number | null = null;
   /** Liegezeit im Hafen, Stunden */ hafenStd = 0.1;
+  /** Radieren endet hier, bis das Schiff neu gefasst wird: Der Hafen geht nicht aus Versehen verloren */ anker = 0;
+  /** Sog des Hafens: so nah muss der Stift an Rødby, damit das Schiff von selbst hinfindet */ sog = 0;
   zu = false; radiert = false; /** Zeit verbraucht */ leer = false; /** gleitet gerade am Ufer */ reibt = 0;
   constructor(private feld: Feld, readonly start: P, readonly roedby: P, public grenzen: Grenzen, public jeEinheit: number, public budget: number) { this.spitze = [...start]; this.neu(); }
-  neu() { this.punkte = [[...this.start]]; this.std = [0]; this.zollStd = [0]; this.hoheitStd = [0]; this.s = [0]; this.spitze = [...this.start]; this.hafen = null; this.zu = this.leer = this.radiert = false; this.richtung = 0.9; }
+  neu() { this.punkte = [[...this.start]]; this.std = [0]; this.zollStd = [0]; this.hoheitStd = [0]; this.s = [0]; this.spitze = [...this.start]; this.hafen = null; this.anker = 0; this.zu = this.leer = this.radiert = false; this.richtung = 0.9; }
   jenseits(p: P = this.spitze, wert = this.grenzen.zoll) { return p[1] < RISS[0] || this.feld.lies(this.feld.west, ...p) > wert; }
   frei(x: number, z: number) {
     let d = this.feld.lies(this.feld.ufer, x, z) - 0.022;
@@ -30,7 +32,7 @@ export class Stift {
     const n = this.punkte.length - 1, a = this.punkte[n], k = this.kosten(a, q), m: P = [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2];
     this.punkte.push(q); this.std.push(this.std[n] + k); this.zollStd.push(this.zollStd[n] + (this.jenseits(m) ? k : 0)); this.hoheitStd.push(this.hoheitStd[n] + (this.jenseits(m, this.grenzen.hoheit) ? k : 0)); this.s.push(this.s[n] + Math.hypot(q[0] - a[0], q[1] - a[1]));
   }
-  private kuerze(n: number) { n = Math.max(1, n); for (const l of [this.punkte, this.std, this.zollStd, this.hoheitStd, this.s] as unknown[][]) l.length = n; if (this.hafen !== null && this.hafen >= n) this.hafen = null; this.zu = this.leer = false; }
+  private kuerze(n: number) { n = Math.max(1, n); for (const l of [this.punkte, this.std, this.zollStd, this.hoheitStd, this.s] as unknown[][]) l.length = n; if (this.hafen !== null && this.hafen >= n) this.hafen = null; this.anker = Math.min(this.anker, n - 1); this.zu = this.leer = false; }
   messung(): Messung {
     const n = this.punkte.length - 1, a = this.punkte[n], k = this.kosten(a, this.spitze);
     return { dauer: this.std[n] + k + (this.hafen !== null ? this.hafenStd : 0), zoll: this.zollStd[n] + (this.hafen !== null ? this.hafenStd : 0) + (this.jenseits() ? k : 0), hoheit: this.hoheitStd[n] + (this.hafen !== null ? this.hafenStd : 0) + (this.jenseits(this.spitze, this.grenzen.hoheit) ? k : 0), laenge: this.s[n] + Math.hypot(this.spitze[0] - a[0], this.spitze[1] - a[1]) };
@@ -43,7 +45,7 @@ export class Stift {
     const L = this.messung().laenge;
     // --- Radieren: der Zeiger liegt auf der eigenen, eben gezogenen Linie
     const fenster = this.radiert ? 1.2 : 0.45; let bd = 1e9, bi = -1;
-    for (let i = this.punkte.length - 1; i >= 0 && L - this.s[i] < fenster; i--) { const d = Math.hypot(ziel[0] - this.punkte[i][0], ziel[1] - this.punkte[i][1]); if (d < bd - 1e-4) { bd = d; bi = i; } }
+    for (let i = this.punkte.length - 1; i >= this.anker && L - this.s[i] < fenster; i--) { const d = Math.hypot(ziel[0] - this.punkte[i][0], ziel[1] - this.punkte[i][1]); if (d < bd - 1e-4) { bd = d; bi = i; } }
     const dSpitze = Math.hypot(ziel[0] - this.spitze[0], ziel[1] - this.spitze[1]);
     if (bi >= 0 && bd < (this.radiert ? 0.05 : 0.028) && dSpitze > bd + 0.012 && L - this.s[bi] > 0.02) { this.radiert = true; this.zurueck(Math.min(L - this.s[bi], dt * 3.2)); return 'radiert'; }
     return this.ziehe(ziel, dt);
@@ -55,7 +57,7 @@ export class Stift {
     if (this.zu) return 'nichts';
     if (dSpitze < 0.002) return 'nichts';
     // --- Ziehen
-    const zumHafen = L > 0.3 && Math.hypot(ziel[0] - this.start[0], ziel[1] - this.start[1]) < 0.16; if (zumHafen) ziel = this.start;
+    const zumHafen = L > 0.3 && Math.hypot(ziel[0] - this.start[0], ziel[1] - this.start[1]) < 0.16; if (zumHafen) ziel = this.start; else if (this.hafen === null && Math.hypot(ziel[0] - this.roedby[0], ziel[1] - this.roedby[1]) < this.sog) ziel = this.roedby;
     let rest = Math.min(dSpitze * (1 - Math.exp(-dt * 13)), dt * 2.1); let bewegt = false; this.reibt = 0;
     while (rest > 1e-5) {
       const h = Math.min(rest, 0.006); rest -= h;
@@ -72,7 +74,7 @@ export class Stift {
       const a = Math.atan2(-(q[1] - this.spitze[1]), q[0] - this.spitze[0]); let da = a - this.richtung; da = Math.atan2(Math.sin(da), Math.cos(da)); this.richtung += da * 0.12;
       this.spitze = q; bewegt = true;
       const l = this.punkte[this.punkte.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) >= 0.012) this.anhang([...q]);
-      if (this.hafen === null && Math.hypot(q[0] - this.roedby[0], q[1] - this.roedby[1]) < 0.10) { this.spitze = [...this.roedby]; this.anhang([...this.roedby]); this.hafen = this.punkte.length - 1; return 'roedby'; }
+      if (this.hafen === null && Math.hypot(q[0] - this.roedby[0], q[1] - this.roedby[1]) < 0.10) { this.spitze = [...this.roedby]; this.anhang([...this.roedby]); this.hafen = this.anker = this.punkte.length - 1; return 'roedby'; }
       if (L > 0.3 && Math.hypot(q[0] - this.start[0], q[1] - this.start[1]) < 0.055) { this.spitze = [...this.start]; this.anhang([...this.start]); this.zu = true; return 'schliesst'; }
     }
     return bewegt ? 'zieht' : 'nichts';
