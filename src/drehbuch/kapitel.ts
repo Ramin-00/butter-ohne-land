@@ -141,7 +141,7 @@ const kap3: Abschnitt = {
     await r.kapitel(1981, '1981', 'Nummer zehn', 'Die erste Juliwoche');
     await r.dokument('spiegel-1981'); // Q-REG-04
     r.umgebung('see'); r.musik('alleinunterhalter');
-    const ks = await r.kurs({ jahr: 1981, auftrag: 'lang', budget: 5, hilfe: ['Voll bis unters Dach. Mach’s kurz da drüben, die anderen wollen auch an die Pier.'] });
+    const ks = await r.kurs({ jahr: 1981, auftrag: 'lang', budget: 5.6, hilfe: ['Voll bis unters Dach. Mach’s kurz da drüben, die anderen wollen auch an die Pier.'] });
     const v = await r.verkauf(ks, { seegang: 0.3, kunden: [
       k(3, 'gast_09', [{ ware: 'zigaretten', stueck: 1 }, { ware: 'schnaps', stueck: 1 }], { kommt: 'Stange, Flasche, zack.', geht: 'Und tschüs.' }),
       k(4, 'gast_10', [{ ware: 'butter', stueck: 1 }, { ware: 'kaffee', stueck: 1 }], { geht: 'So billig ist die Butter ja nun auch nicht mehr.' }), // Q-REG-04

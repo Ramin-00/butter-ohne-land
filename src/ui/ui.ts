@@ -1,5 +1,5 @@
 import './ui.css';
-import { type Camera, type Object3D, Vector3 } from 'three';
+import { Box3, type Camera, type Object3D, Vector3 } from 'three';
 import { Bewegung, K, klemm, wuerfel } from '../kern/bewegung';
 import type { Klang, Ton } from '../ton/ton';
 import { PALETTEN } from '../kern/farben';
@@ -91,18 +91,22 @@ export class Ui {
     streifen.style.width = `${Math.ceil(innen + parseFloat(kasten.paddingLeft) + parseFloat(kasten.paddingRight)) + 3}px`;
     const b = Math.ceil(streifen.offsetWidth), h = Math.ceil(streifen.offsetHeight);
     const dreh = ziel ? (z() - 0.5) * 2.2 : 0; let x = 0, y = 0, da = false, seite: 'unten' | 'links' | 'rechts' = 'unten', form = '';
-    const v = new Vector3(); let auf = 0, weg = 0; const fort = z() > 0.5 ? 1 : -1;
+    const v = new Vector3(); let mass: { oben: number; halb: number } | null = null; let auf = 0, weg = 0; const fort = z() > 0.5 ? 1 : -1;
 
     const rede: Rede = { ziel, folgen: (dt) => {
       if (!ziel) { streifen.style.transform = `translateY(${((1 - auf + weg) * (h + 40)).toFixed(1)}px)`; return; }
       const W = innerWidth, H = innerHeight, rand = 18;
       const kopf = ziel.versatzY === undefined ? ziel.objekt.getObjectByName('kopf') : undefined;
-      (kopf ?? ziel.objekt).getWorldPosition(v); v.y += ziel.versatzY ?? (kopf ? 0.28 : 1.75);
-      ziel.kamera.updateMatrixWorld(); v.project(ziel.kamera);
-      const hinten = v.z > 1; const kx = klemm((hinten ? -v.x : v.x) * 0.5 + 0.5, 0.03, 0.97) * W, ky = klemm(hinten ? 0.9 : -v.y * 0.5 + 0.5, 0.04, 0.96) * H;
-      if (!da) seite = ky - h - 44 > rand ? 'unten' : kx < W / 2 ? 'links' : 'rechts';
+      // Kopf einmal ausmessen: Die Rede darf nie über einem Gesicht liegen, auch nicht in der Nahaufnahme
+      if (kopf && !mass) { const k = new Box3().setFromObject(kopf), m = kopf.getWorldPosition(new Vector3()); mass = k.isEmpty() ? { oben: 0.4, halb: 0.2 } : { oben: klemm(k.max.y - m.y, 0.2, 0.62), halb: klemm((k.max.y - k.min.y) * 0.5, 0.14, 0.32) }; }
+      (kopf ?? ziel.objekt).getWorldPosition(v); const mitteY = v.y + (mass ? mass.oben - mass.halb : 0); v.y += ziel.versatzY ?? (mass ? mass.oben : 1.75);
+      ziel.kamera.updateMatrixWorld(); const mitte = new Vector3(v.x, mitteY, v.z).project(ziel.kamera); v.project(ziel.kamera);
+      const hinten = v.z > 1; const kx = klemm((hinten ? -v.x : v.x) * 0.5 + 0.5, 0.03, 0.97) * W, scheitel = klemm(hinten ? 0.9 : -v.y * 0.5 + 0.5, 0.04, 0.96) * H, stirn = klemm(-mitte.y * 0.5 + 0.5, 0.04, 0.96) * H;
+      const breit = mass && !hinten ? klemm(Math.abs(stirn - (-v.y * 0.5 + 0.5) * H) * 1.05, 30, W * 0.2) : 52;
+      const platzOben = scheitel - h - 34 - rand - 14; if (!da) seite = platzOben > 0 ? 'unten' : kx < W / 2 ? 'links' : 'rechts'; else if (seite === 'unten' && platzOben < -14) seite = kx < W / 2 ? 'links' : 'rechts'; else if (seite !== 'unten' && platzOben > 40) seite = 'unten';
+      const ky = seite === 'unten' ? scheitel : stirn;
       let zx: number, zy: number;
-      if (seite === 'unten') { zx = kx - b * (kx > W * 0.6 ? 0.72 : 0.28); zy = ky - h - 30; } else { zx = seite === 'links' ? kx + 78 : kx - 78 - b; zy = ky - h * 0.3; }
+      if (seite === 'unten') { zx = kx - b * (kx > W * 0.6 ? 0.72 : 0.28); zy = ky - h - 30; } else { zx = seite === 'links' ? kx + breit + 30 : kx - breit - 30 - b; zy = ky - h * 0.4; if (seite === 'links' && zx + b > W - rand && kx - breit - 30 - b > rand) zx = kx - breit - 30 - b; else if (seite === 'rechts' && zx < rand && kx + breit + 30 + b < W - rand) zx = kx + breit + 30; }
       zx = klemm(zx, rand, W - b - rand); zy = klemm(zy, rand + 14, H - h - rand);
       const f = da ? 1 - Math.exp(-dt * 9) : 1; x += (zx - x) * f; y += (zy - y) * f; da = true;
       // Zipfel zeigt zum Kopf, höchstens 40 px lang

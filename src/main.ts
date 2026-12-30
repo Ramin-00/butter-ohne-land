@@ -21,10 +21,13 @@ welt.druck.start();
 addEventListener('pointerdown', () => welt.ton.start(), { once: true });
 addEventListener('keydown', () => welt.ton.start(), { once: true });
 
+/** Werkbank: ?eile=4 lässt Spiel und UI für Prüfläufe vierfach schnell laufen */
+const eile = Math.max(1, Math.min(8, Number(new URLSearchParams(location.search).get('eile')) || 1));
 let vorher = performance.now();
 const schleife = (t: number) => {
   const dt = Math.min(0.05, Math.max(0, (t - vorher) / 1000)); vorher = t;
-  buehne.tick(dt); welt.ui.tick(dt); requestAnimationFrame(schleife);
+  for (let i = 0; i < eile; i++) { buehne.tick(dt); welt.ui.tick(dt); }
+  requestAnimationFrame(schleife);
 };
 
 /**

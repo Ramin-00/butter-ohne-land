@@ -42,7 +42,7 @@ const rohwer: FigurSpec = {
 export const FIGUREN: Record<string, FigurSpec> = {
   // ───── Laden
   vater,
-  vater_alt: { ...vater, groesse: 1.01, bauch: 0.16, haltung: 0.12, alt: 0.5, backen: 0.35, kopfteile: ['haar_kranz', 'haar_strich', 'schnauzer', 'bleistift', 'brille_schmal', 'falten_1'], farben: { ...vater.farben, haar: PAPIER, hose: [0.95, 0, 0] }, tempo: 0.6, schritt: 0.24 },
+  vater_alt: { ...vater, groesse: 1.01, bauch: 0.16, haltung: 0.12, alt: 0.5, backen: 0.35, kopfteile: ['haar_kranz', 'haar_strich', 'schnauzer', 'brille_schmal', 'falten_1'], koerper: 'strickjacke', arm: 'arm', farben: { haar: PAPIER, mantel: m('rippe', ROT, [0.35, 0, 1]), aermel: m('rippe', ROT, [0.35, 0, 1]), besatz: PETROL, hemd: m('fenster', PAPIER, PETROL, 0.6), knopf: PAPIER, hose: [0.95, 0, 0], schuh: BRAUN }, tempo: 0.6, schritt: 0.24 },
   vater_sehr_alt: { ...vater, groesse: 0.96, breite: 0.93, bauch: 0.05, haltung: 0.25, alt: 1, backen: 0.6, kopfhoehe: 1.03, nasengroesse: 1.18, lid: 0.85, kopfteile: ['haar_kranz_duenn', 'schnauzer', 'brille_schmal', 'falten_2'], koerper: 'strickjacke', arm: 'arm', farben: { haar: PAPIER, mantel: m('rippe', PETROL, [0.55, 0, 0]), aermel: m('rippe', PETROL, [0.55, 0, 0]), besatz: PETROL, hemd: m('fenster', PAPIER, PETROL, 0.6), knopf: PAPIER, hose: [0.95, 0, 0.3], schuh: BRAUN }, tempo: 0.4, schritt: 0.16, braueKipp: -0.14 },
   // ───── Käthe, Nummer zehn: wird älter, kleiner, grauer; das Tuch bleibt
   kaethe_1976: kaethe,
